@@ -10,6 +10,40 @@ app.use(cors());
 app.use(express.json());
 
 const PORT = 3001;
+const ALIASES_FILE = path.join(process.cwd(), 'aliases.json');
+
+// Helper to read aliases
+const readAliases = () => {
+    if (fs.existsSync(ALIASES_FILE)) {
+        try {
+            const data = fs.readFileSync(ALIASES_FILE, 'utf8');
+            return JSON.parse(data);
+        } catch (e) {
+            console.error('Error reading aliases file:', e);
+            return {};
+        }
+    }
+    return {};
+};
+
+// Helper to save aliases
+const saveAliases = (aliases) => {
+    try {
+        fs.writeFileSync(ALIASES_FILE, JSON.stringify(aliases, null, 2), 'utf8');
+    } catch (e) {
+        console.error('Error saving aliases file:', e);
+    }
+};
+
+app.get('/api/aliases', (req, res) => {
+    res.json(readAliases());
+});
+
+app.post('/api/aliases', (req, res) => {
+    const aliases = req.body;
+    saveAliases(aliases);
+    res.json({ success: true });
+});
 
 app.get('/api/analyze-stream', async (req, res) => {
     const workspacePath = req.query.path;

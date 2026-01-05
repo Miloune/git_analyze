@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
     Trophy,
     GitCommit,
@@ -194,6 +194,24 @@ function App() {
     const [aliasMap, setAliasMap] = useState({});
     const [expandedCard, setExpandedCard] = useState(null);
     const [view, setView] = useState('dashboard'); // 'dashboard' | 'identities'
+
+    // Load aliases on mount
+    useEffect(() => {
+        fetch('http://localhost:3001/api/aliases')
+            .then(res => res.json())
+            .then(data => setAliasMap(data))
+            .catch(err => console.error('Failed to load aliases:', err));
+    }, []);
+
+    // Save aliases when they change
+    useEffect(() => {
+        if (Object.keys(aliasMap).length === 0) return; // Skip initial empty save if no data
+        fetch('http://localhost:3001/api/aliases', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(aliasMap)
+        }).catch(err => console.error('Failed to save aliases:', err));
+    }, [aliasMap]);
 
     const getCanonicalName = (name) => {
         let visited = new Set();
