@@ -519,17 +519,24 @@ function App() {
                     </div>
 
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                        <div style={{ position: 'relative' }}>
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                             <input
                                 type="text"
                                 placeholder="C:\Users\Mickael\Projects"
                                 value={path}
                                 onChange={(e) => setPath(e.target.value)}
                                 disabled={loading}
-                                style={{ width: '400px' }}
+                                style={{ width: '400px', paddingRight: '75px' }}
                             />
                             {isCached && stats.length > 0 && !loading && (
-                                <div className="badge animate-fade-in" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'rgba(56, 189, 248, 0.2)', color: '#38bdf8' }}>
+                                <div className="badge animate-fade-in" style={{
+                                    position: 'absolute',
+                                    right: '8px',
+                                    background: 'rgba(56, 189, 248, 0.2)',
+                                    color: '#38bdf8',
+                                    pointerEvents: 'none',
+                                    fontSize: '0.7rem'
+                                }}>
                                     Cached
                                 </div>
                             )}

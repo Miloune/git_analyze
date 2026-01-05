@@ -56,10 +56,19 @@ app.post('/api/hidden-authors', (req, res) => {
 });
 
 app.get('/api/analyze-stream', async (req, res) => {
-    const workspacePath = req.query.path;
+    let rawPath = req.query.path;
     const forceRefresh = req.query.refresh === 'true';
 
-    if (!workspacePath || !fs.existsSync(workspacePath)) {
+    if (!rawPath) {
+        return res.status(400).json({ error: 'Path is required' });
+    }
+
+    // Normalize path: absolute, consistent separators, no trailing slash
+    const workspacePath = path.resolve(rawPath).replace(/[\\/]$/, '');
+    // Cache key should be case-insensitive on Windows for better matching
+    const cacheKey = workspacePath.toLowerCase();
+
+    if (!fs.existsSync(workspacePath)) {
         return res.status(400).json({ error: 'Invalid workspace path' });
     }
 
@@ -74,11 +83,11 @@ app.get('/api/analyze-stream', async (req, res) => {
     try {
         const cache = readJson(CACHE_FILE) || {};
 
-        if (!forceRefresh && cache[workspacePath]) {
+        if (!forceRefresh && cache[cacheKey]) {
             sendLog(`📦 Loading cached results for: ${workspacePath}...`, 'success');
             // Small delay to allow frontend to set up
             await new Promise(r => setTimeout(r, 500));
-            res.write(`data: ${JSON.stringify({ type: 'done', stats: cache[workspacePath], cached: true })}\n\n`);
+            res.write(`data: ${JSON.stringify({ type: 'done', stats: cache[cacheKey], cached: true })}\n\n`);
             res.end();
             return;
         }
@@ -120,7 +129,7 @@ app.get('/api/analyze-stream', async (req, res) => {
         }
 
         // Save to cache
-        cache[workspacePath] = allStats;
+        cache[cacheKey] = allStats;
         saveJson(CACHE_FILE, cache);
 
         sendLog(`✅ Analysis complete! Processing ${allStats.length} commits...`, 'success');
