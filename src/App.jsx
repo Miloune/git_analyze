@@ -47,6 +47,7 @@ function App() {
     const [stats, setStats] = useState([]);
     const [logs, setLogs] = useState([]);
     const [error, setError] = useState('');
+    const [timeFilter, setTimeFilter] = useState('all');
 
     const analyze = () => {
         if (!path) return;
@@ -79,14 +80,38 @@ function App() {
         };
     };
 
+    const availableYears = useMemo(() => {
+        const years = new Set();
+        stats.forEach(s => {
+            years.add(new Date(s.timestamp).getFullYear());
+        });
+        return Array.from(years).sort((a, b) => b - a);
+    }, [stats]);
+
+    const filteredStats = useMemo(() => {
+        if (timeFilter === 'all') return stats;
+
+        const now = new Date();
+        const thisYear = now.getFullYear();
+
+        return stats.filter(s => {
+            const date = new Date(s.timestamp);
+            const year = date.getFullYear();
+
+            if (timeFilter === 'this_year') return year === thisYear;
+            if (timeFilter === 'last_year') return year === thisYear - 1;
+            return year === parseInt(timeFilter);
+        });
+    }, [stats, timeFilter]);
+
     const processedStats = useMemo(() => {
-        if (!stats.length) return null;
+        if (!filteredStats.length) return null;
 
         const authors = {};
         const projects = {};
         const timeline = {};
 
-        stats.forEach(s => {
+        filteredStats.forEach(s => {
             if (!authors[s.author]) {
                 authors[s.author] = {
                     name: s.author,
@@ -137,11 +162,11 @@ function App() {
             authors: authorList,
             projects: Object.values(projects).sort((a, b) => b.commits - a.commits).slice(0, 5),
             timeline: Object.values(timeline).reverse(),
-            totalCommits: stats.length,
+            totalCommits: filteredStats.length,
             totalAdded: authorList.reduce((acc, a) => acc + a.added, 0),
             totalDeleted: authorList.reduce((acc, a) => acc + a.deleted, 0),
         };
-    }, [stats]);
+    }, [filteredStats]);
 
     const topLimit = 5;
 
@@ -154,7 +179,7 @@ function App() {
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', gap: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                         <input
                             type="text"
                             placeholder="C:\Users\Mickael\Projects"
@@ -165,6 +190,21 @@ function App() {
                         <button onClick={analyze} disabled={loading}>
                             {loading ? 'Analyzing...' : 'Scan Workspace'}
                         </button>
+
+                        {stats.length > 0 && (
+                            <select
+                                value={timeFilter}
+                                onChange={(e) => setTimeFilter(e.target.value)}
+                                className="glass-select"
+                            >
+                                <option value="all">All time</option>
+                                <option value="this_year">This Year</option>
+                                <option value="last_year">Last Year</option>
+                                {availableYears.map(year => (
+                                    <option key={year} value={year}>{year}</option>
+                                ))}
+                            </select>
+                        )}
                     </div>
 
                     {loading && (
