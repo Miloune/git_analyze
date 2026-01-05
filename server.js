@@ -91,7 +91,8 @@ function parseGitLog(log, projectName) {
                 message: parts[4],
                 isMerge: parents.length > 1,
                 added: 0,
-                deleted: 0
+                deleted: 0,
+                files: []
             };
             commits.push(currentCommit);
         } else if (line.trim() && currentCommit) {
@@ -99,8 +100,10 @@ function parseGitLog(log, projectName) {
             if (parts.length === 3) {
                 const added = parseInt(parts[0]) || 0;
                 const deleted = parseInt(parts[1]) || 0;
+                const file = parts[2];
                 currentCommit.added += added;
                 currentCommit.deleted += deleted;
+                if (file) currentCommit.files.push(file);
             }
         }
     }

@@ -128,6 +128,35 @@ body {
   letter-spacing: 0.05em;
 }
 
+.fun-fact-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.fun-fact-val {
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #c9d1d9;
+  line-height: 1.4;
+}
+
+.fun-fact-val-large {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.badge {
+  background: rgba(88, 166, 255, 0.1);
+  color: var(--primary);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .leaderboard-item {
   display: flex;
   align-items: center;
