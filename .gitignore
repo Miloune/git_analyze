@@ -7,3 +7,4 @@ dist-ssr
 .DS_Store
 aliases.json
 hidden.json
+cache.json

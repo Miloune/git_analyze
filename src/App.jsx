@@ -218,6 +218,7 @@ function App() {
     const [aliasMap, setAliasMap] = useState({});
     const [hiddenAuthors, setHiddenAuthors] = useState([]);
     const [expandedCard, setExpandedCard] = useState(null);
+    const [isCached, setIsCached] = useState(false);
     const [view, setView] = useState('dashboard'); // 'dashboard' | 'identities'
 
     // Load aliases and hidden authors on mount
@@ -286,21 +287,25 @@ function App() {
         );
     };
 
-    const analyze = () => {
+    const analyze = (forceRefresh = false) => {
         if (!path) return;
         setLoading(true);
         setError('');
         setLogs([]);
-        setStats([]);
+        if (forceRefresh) {
+            setStats([]);
+            setIsCached(false);
+        }
 
-        const eventSource = new EventSource(`http://localhost:3001/api/analyze-stream?path=${encodeURIComponent(path)}`);
+        const eventSource = new EventSource(`http://localhost:3001/api/analyze-stream?path=${encodeURIComponent(path)}${forceRefresh ? '&refresh=true' : ''}`);
 
         eventSource.onmessage = (event) => {
             const data = JSON.parse(event.data);
             if (data.type === 'log') {
-                setLogs(prev => [...prev, data.message].slice(-8));
+                setLogs(prev => [...prev, data.message].slice(-10));
             } else if (data.type === 'done') {
                 setStats(data.stats);
+                setIsCached(!!data.cached);
                 setLoading(false);
                 eventSource.close();
             } else if (data.type === 'error') {
@@ -514,16 +519,34 @@ function App() {
                     </div>
 
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                        <input
-                            type="text"
-                            placeholder="C:\Users\Mickael\Projects"
-                            value={path}
-                            onChange={(e) => setPath(e.target.value)}
-                            disabled={loading}
-                        />
-                        <button onClick={analyze} disabled={loading}>
-                            {loading ? 'Analyzing...' : 'Scan Workspace'}
+                        <div style={{ position: 'relative' }}>
+                            <input
+                                type="text"
+                                placeholder="C:\Users\Mickael\Projects"
+                                value={path}
+                                onChange={(e) => setPath(e.target.value)}
+                                disabled={loading}
+                                style={{ width: '400px' }}
+                            />
+                            {isCached && stats.length > 0 && !loading && (
+                                <div className="badge animate-fade-in" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'rgba(56, 189, 248, 0.2)', color: '#38bdf8' }}>
+                                    Cached
+                                </div>
+                            )}
+                        </div>
+                        <button onClick={() => analyze(false)} disabled={loading}>
+                            {loading ? 'Analyzing...' : stats.length > 0 ? 'Change Path' : 'Scan Workspace'}
                         </button>
+                        {stats.length > 0 && (
+                            <button
+                                onClick={() => analyze(true)}
+                                disabled={loading}
+                                className="secondary-btn"
+                                title="Force a fresh analysis of the git logs"
+                            >
+                                <Activity size={16} /> Refresh
+                            </button>
+                        )}
                         {stats.length > 0 && (
                             <select
                                 value={timeFilter}

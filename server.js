@@ -12,6 +12,7 @@ app.use(express.json());
 const PORT = 3001;
 const ALIASES_FILE = path.join(process.cwd(), 'aliases.json');
 const HIDDEN_FILE = path.join(process.cwd(), 'hidden.json');
+const CACHE_FILE = path.join(process.cwd(), 'cache.json');
 
 // Helper to read JSON files safely
 const readJson = (file) => {
@@ -56,6 +57,7 @@ app.post('/api/hidden-authors', (req, res) => {
 
 app.get('/api/analyze-stream', async (req, res) => {
     const workspacePath = req.query.path;
+    const forceRefresh = req.query.refresh === 'true';
 
     if (!workspacePath || !fs.existsSync(workspacePath)) {
         return res.status(400).json({ error: 'Invalid workspace path' });
@@ -70,6 +72,17 @@ app.get('/api/analyze-stream', async (req, res) => {
     };
 
     try {
+        const cache = readJson(CACHE_FILE) || {};
+
+        if (!forceRefresh && cache[workspacePath]) {
+            sendLog(`📦 Loading cached results for: ${workspacePath}...`, 'success');
+            // Small delay to allow frontend to set up
+            await new Promise(r => setTimeout(r, 500));
+            res.write(`data: ${JSON.stringify({ type: 'done', stats: cache[workspacePath], cached: true })}\n\n`);
+            res.end();
+            return;
+        }
+
         sendLog(`🚀 Scanning workspace: ${workspacePath}...`);
 
         const gitDirs = await fg(['**/.git'], {
@@ -105,6 +118,10 @@ app.get('/api/analyze-stream', async (req, res) => {
                 allStats.push(...commits);
             }
         }
+
+        // Save to cache
+        cache[workspacePath] = allStats;
+        saveJson(CACHE_FILE, cache);
 
         sendLog(`✅ Analysis complete! Processing ${allStats.length} commits...`, 'success');
         res.write(`data: ${JSON.stringify({ type: 'done', stats: allStats })}\n\n`);
