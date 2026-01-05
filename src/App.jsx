@@ -17,6 +17,7 @@ import {
     Calendar,
     Layers,
     HelpCircle,
+    AlertTriangle,
     GitMerge,
     Search,
     MessageSquare,
@@ -37,7 +38,8 @@ import {
     PieChart,
     Pie,
     Cell,
-    Legend
+    Legend,
+    LabelList
 } from 'recharts';
 import { format, getHours, getDay, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth } from 'date-fns';
 
@@ -381,13 +383,16 @@ function App() {
                 const yearEnd = new Date(targetYear, 11, 1);
                 eachMonthOfInterval({ start: yearStart, end: yearEnd }).forEach(monthDate => {
                     const monthKey = format(monthDate, 'MMM yyyy');
-                    timelineMap[monthKey] = { month: monthKey, commits: 0, sortKey: monthDate.getTime() };
+                    timelineMap[monthKey] = { month: monthKey, commits: 0, authors: {}, sortKey: monthDate.getTime() };
                 });
             }
         }
 
         let longestMsg = { length: 0, text: '', author: '' };
         let shortestMsg = { length: Infinity, text: '', author: '' };
+
+        const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        const dayOfWeekRegistry = dayNames.map(name => ({ name, authors: {} }));
 
         filteredStats.forEach(s => {
             const date = new Date(s.timestamp);
@@ -409,8 +414,12 @@ function App() {
                     earlyCommits: 0,
                     weekendCommits: 0,
                     totalMessageLength: 0,
+                    wipCommits: 0,
+                    revertCommits: 0,
+                    microCommits: 0,
                     projects: new Set(),
                     commitDates: new Set(),
+                    dailyCounts: {},
                     aliases: new Set([s.author])
                 };
             }
@@ -422,18 +431,25 @@ function App() {
             a.projects.add(s.project);
             if (s.isMerge) a.merges++;
             if (/fix|bug/i.test(msg)) a.fixes++;
+            if (/wip|temp|test|\.\.\./i.test(msg)) a.wipCommits++;
+            if (/revert/i.test(msg)) a.revertCommits++;
+            if ((s.added + s.deleted) < 10) a.microCommits++;
             if (hour >= 23 || hour <= 5) a.nightCommits++;
             if (hour >= 5 && hour <= 9) a.earlyCommits++;
             if (getDay(date) === 0 || getDay(date) === 6) a.weekendCommits++;
+            const dayIdx = (getDay(date) + 6) % 7;
+            dayOfWeekRegistry[dayIdx].authors[canonicalName] = (dayOfWeekRegistry[dayIdx].authors[canonicalName] || 0) + 1;
             a.totalMessageLength += msg.length;
             a.commitDates.add(dayKey);
+            a.dailyCounts[dayKey] = (a.dailyCounts[dayKey] || 0) + 1;
 
             hourStats[hour]++;
             dayStats[dayKey] = (dayStats[dayKey] || 0) + 1;
             if (!timelineMap[monthKey]) {
-                timelineMap[monthKey] = { month: monthKey, commits: 0, sortKey: startOfMonth(date).getTime() };
+                timelineMap[monthKey] = { month: monthKey, commits: 0, authors: {}, sortKey: startOfMonth(date).getTime() };
             }
             timelineMap[monthKey].commits++;
+            timelineMap[monthKey].authors[canonicalName] = (timelineMap[monthKey].authors[canonicalName] || 0) + 1;
 
             if (msg.length > longestMsg.length) longestMsg = { length: msg.length, text: msg, author: canonicalName };
             if (msg.length > 0 && msg.length < shortestMsg.length) shortestMsg = { length: msg.length, text: msg, author: canonicalName };
@@ -471,6 +487,8 @@ function App() {
                 ...a,
                 netChange: a.added - a.deleted,
                 streak: maxStreak,
+                activeDays: a.commitDates.size,
+                maxCommitsInADay: Math.max(0, ...Object.values(a.dailyCounts)),
                 projectCount: a.projects.size,
                 impactScore,
                 avgMsgLength: a.commits > 0 ? Math.round(a.totalMessageLength / a.commits) : 0,
@@ -482,6 +500,14 @@ function App() {
 
         const timeline = Object.values(timelineMap)
             .sort((a, b) => a.sortKey - b.sortKey);
+
+        const authorsYearlyComparison = timeline.map(month => {
+            const row = { month: month.month };
+            authorList.forEach(auth => {
+                row[auth.name] = month.authors[auth.name] || 0;
+            });
+            return row;
+        });
 
         const projectDistribution = Object.values(projects)
             .sort((a, b) => b.commits - a.commits)
@@ -504,6 +530,102 @@ function App() {
             .sort((a, b) => b.deleted - a.deleted)
             .slice(0, 10);
 
+        const refactorKing = [...authorList]
+            .filter(a => (a.added + a.deleted) > 100)
+            .sort((a, b) => (b.deleted / (b.added + b.deleted || 1)) - (a.deleted / (a.added + a.deleted || 1)))[0];
+
+        const multitaskerMaster = [...authorList]
+            .sort((a, b) => b.projects.size - a.projects.size)[0];
+
+        const serialFixer = [...authorList]
+            .filter(a => a.commits > 10)
+            .sort((a, b) => (b.fixes / b.commits) - (a.fixes / a.commits))[0];
+
+        const heavyLifter = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => ((b.added + b.deleted) / b.commits) - ((a.added + a.deleted) / a.commits))[0];
+
+        const weekendAddict = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (b.weekendCommits / b.commits) - (a.weekendCommits / a.commits))[0];
+
+        const efficiencyExpert = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (b.impactScore / b.commits) - (a.impactScore / a.commits))[0];
+
+        const marathonRunner = [...authorList]
+            .sort((a, b) => b.activeDays - a.activeDays)[0];
+
+        const sprintChampion = [...authorList]
+            .sort((a, b) => b.maxCommitsInADay - a.maxCommitsInADay)[0];
+
+        const wordSmith = [...authorList]
+            .sort((a, b) => b.totalMessageLength - a.totalMessageLength)[0];
+
+        const nightOwl = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (b.nightCommits / b.commits) - (a.nightCommits / a.commits))[0];
+
+        const earlyBird = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (b.earlyCommits / b.commits) - (a.earlyCommits / a.commits))[0];
+
+        const mergeWizard = [...authorList]
+            .sort((a, b) => b.merges - a.merges)[0];
+
+        const wipWarrior = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (b.wipCommits / b.commits) - (a.wipCommits / a.commits))[0];
+
+        const hitAndRun = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => ((a.added + a.deleted) / a.commits) - ((b.added + b.deleted) / b.commits))[0];
+
+        const loneWolf = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => a.projects.size - b.projects.size)[0];
+
+        const revertKing = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (b.revertCommits / b.commits) - (a.revertCommits / a.commits))[0];
+
+        const theSilentOne = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (a.totalMessageLength / a.commits) - (b.totalMessageLength / b.commits))[0];
+
+        const theHoarder = [...authorList]
+            .filter(a => (a.added + a.deleted) > 100)
+            .sort((a, b) => (a.deleted / (a.added + a.deleted || 1)) - (b.deleted / (b.added + b.deleted || 1)))[0];
+
+        const identityCrisis = [...authorList]
+            .sort((a, b) => b.aliases.length - a.aliases.length)[0];
+
+        const microManager = [...authorList]
+            .filter(a => a.commits > 5)
+            .sort((a, b) => (b.microCommits / b.commits) - (a.microCommits / a.commits))[0];
+
+        const commitSpammer = [...authorList]
+            .filter(a => a.activeDays > 0)
+            .sort((a, b) => (b.commits / b.activeDays) - (a.commits / a.activeDays))[0];
+
+        const finalDayOfWeekData = dayOfWeekRegistry.map(day => {
+            const sortedAuthors = Object.entries(day.authors).sort((a, b) => b[1] - a[1]);
+            const winner = sortedAuthors[0];
+            return {
+                day: day.name,
+                commits: winner ? winner[1] : 0,
+                author: winner ? winner[0] : 'N/A'
+            };
+        });
+
+        const authorsWeeklyComparison = dayOfWeekRegistry.map(day => {
+            const row = { day: day.name };
+            authorList.forEach(auth => {
+                row[auth.name] = day.authors[auth.name] || 0;
+            });
+            return row;
+        });
+
         return {
             authors: authorList,
             allAuthors,
@@ -511,6 +633,9 @@ function App() {
             timeline,
             projectDistribution,
             authorDistribution,
+            dayOfWeekData: finalDayOfWeekData,
+            authorsWeeklyComparison,
+            authorsYearlyComparison,
             totalCommits: filteredStats.length,
             totalAdded: authorList.reduce((acc, a) => acc + a.added, 0),
             totalDeleted: authorList.reduce((acc, a) => acc + a.deleted, 0),
@@ -519,7 +644,28 @@ function App() {
             topDay: { date: topDay?.[0], count: topDay?.[1] },
             topHour,
             topAddedCommits,
-            topDeletedCommits
+            topDeletedCommits,
+            refactorKing,
+            multitaskerMaster,
+            serialFixer,
+            heavyLifter,
+            weekendAddict,
+            efficiencyExpert,
+            marathonRunner,
+            sprintChampion,
+            wordSmith,
+            nightOwl,
+            earlyBird,
+            mergeWizard,
+            wipWarrior,
+            hitAndRun,
+            loneWolf,
+            revertKing,
+            theSilentOne,
+            theHoarder,
+            identityCrisis,
+            microManager,
+            commitSpammer
         };
     }, [filteredStats, aliasMap, hiddenAuthors]);
 
@@ -906,6 +1052,200 @@ function App() {
                                 <div className="fun-fact-val-large">{processedStats.topHour}:00 - {processedStats.topHour + 1}:00</div>
                             </div>
                         </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Trophy size={18} color="#fbbf24" />
+                                <h3>Hall of Fame</h3>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Refactor King</div>
+                                <div className="fun-fact-val-large">{processedStats.refactorKing?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.refactorKing ? Math.round((processedStats.refactorKing.deleted / (processedStats.refactorKing.added + processedStats.refactorKing.deleted)) * 100) : 0}% deletions
+                                </div>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Multitasker Master</div>
+                                <div className="fun-fact-val-large">{processedStats.multitaskerMaster?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{processedStats.multitaskerMaster?.projectCount || 0} projects</div>
+                            </div>
+                            <div>
+                                <div className="fun-fact-label">Serial Fixer</div>
+                                <div className="fun-fact-val-large">{processedStats.serialFixer?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.serialFixer ? Math.round((processedStats.serialFixer.fixes / processedStats.serialFixer.commits) * 100) : 0}% of commits are fixes
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Trophy size={18} color="#8b5cf6" />
+                                <h3>The Elite Squad</h3>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">The Heavy Lifter</div>
+                                <div className="fun-fact-val-large">{processedStats.heavyLifter?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    ~{processedStats.heavyLifter ? Math.round((processedStats.heavyLifter.added + processedStats.heavyLifter.deleted) / processedStats.heavyLifter.commits) : 0} lines / commit
+                                </div>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Weekend Addict</div>
+                                <div className="fun-fact-val-large">{processedStats.weekendAddict?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.weekendAddict ? Math.round((processedStats.weekendAddict.weekendCommits / processedStats.weekendAddict.commits) * 100) : 0}% of activity
+                                </div>
+                            </div>
+                            <div>
+                                <div className="fun-fact-label">Efficiency Expert</div>
+                                <div className="fun-fact-val-large">{processedStats.efficiencyExpert?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.efficiencyExpert ? (processedStats.efficiencyExpert.impactScore / processedStats.efficiencyExpert.commits).toFixed(1) : 0} pts / commit
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Trophy size={18} color="#f43f5e" />
+                                <h3>The Legacy Builders</h3>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">The Marathon Runner</div>
+                                <div className="fun-fact-val-large">{processedStats.marathonRunner?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Active for {processedStats.marathonRunner?.activeDays || 0} unique days
+                                </div>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Sprint Champion</div>
+                                <div className="fun-fact-val-large">{processedStats.sprintChampion?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Record of {processedStats.sprintChampion?.maxCommitsInADay || 0} commits in one day
+                                </div>
+                            </div>
+                            <div>
+                                <div className="fun-fact-label">The Word Smith</div>
+                                <div className="fun-fact-val-large">{processedStats.wordSmith?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Typed {(processedStats.wordSmith?.totalMessageLength || 0).toLocaleString()} characters in messages
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Trophy size={18} color="#2dd4bf" />
+                                <h3>The Specialized</h3>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">The Night Owl</div>
+                                <div className="fun-fact-val-large">{processedStats.nightOwl?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.nightOwl ? Math.round((processedStats.nightOwl.nightCommits / processedStats.nightOwl.commits) * 100) : 0}% of work after 11 PM
+                                </div>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Early Bird</div>
+                                <div className="fun-fact-val-large">{processedStats.earlyBird?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.earlyBird ? Math.round((processedStats.earlyBird.earlyCommits / processedStats.earlyBird.commits) * 100) : 0}% of morning commits
+                                </div>
+                            </div>
+                            <div>
+                                <div className="fun-fact-label">Merge Wizard</div>
+                                <div className="fun-fact-val-large">{processedStats.mergeWizard?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Orchestrated {processedStats.mergeWizard?.merges || 0} merge commits
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <AlertTriangle size={18} color="#f59e0b" />
+                                <h3>The Hall of Shame</h3>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">WIP Warrior</div>
+                                <div className="fun-fact-val-large">{processedStats.wipWarrior?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.wipWarrior ? Math.round((processedStats.wipWarrior.wipCommits / processedStats.wipWarrior.commits) * 100) : 0}% of commits are WIP/Temp
+                                </div>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Hit & Run</div>
+                                <div className="fun-fact-val-large">{processedStats.hitAndRun?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Smallest average impact (~{processedStats.hitAndRun ? Math.round((processedStats.hitAndRun.added + processedStats.hitAndRun.deleted) / processedStats.hitAndRun.commits) : 0} lines / commit)
+                                </div>
+                            </div>
+                            <div>
+                                <div className="fun-fact-label">The Lone Wolf</div>
+                                <div className="fun-fact-val-large">{processedStats.loneWolf?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Stuck in {processedStats.loneWolf?.projectCount || 0} project only
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Trash2 size={18} color="#9ca3af" />
+                                <h3>Shadow Records</h3>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Revert King</div>
+                                <div className="fun-fact-val-large">{processedStats.revertKing?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.revertKing ? Math.round((processedStats.revertKing.revertCommits / processedStats.revertKing.commits) * 100) : 0}% of commits are undos
+                                </div>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">The Silent One</div>
+                                <div className="fun-fact-val-large">{processedStats.theSilentOne?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Average of {processedStats.theSilentOne?.avgMsgLength || 0} characters / message
+                                </div>
+                            </div>
+                            <div>
+                                <div className="fun-fact-label">The Hoarder</div>
+                                <div className="fun-fact-val-large">{processedStats.theHoarder?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.theHoarder ? Math.round((processedStats.theHoarder.deleted / (processedStats.theHoarder.added + processedStats.theHoarder.deleted)) * 100) : 0}% cleanup ratio (lowest)
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <AlertTriangle size={18} color="#f87171" />
+                                <h3>The Chaos Theory</h3>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Identity Crisis</div>
+                                <div className="fun-fact-val-large">{processedStats.identityCrisis?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    Using {processedStats.identityCrisis?.aliases.length || 0} different git signatures
+                                </div>
+                            </div>
+                            <div style={{ marginBottom: '1rem' }}>
+                                <div className="fun-fact-label">Micro-Manager</div>
+                                <div className="fun-fact-val-large">{processedStats.microManager?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.microManager ? Math.round((processedStats.microManager.microCommits / processedStats.microManager.commits) * 100) : 0}% of commits &lt; 10 lines
+                                </div>
+                            </div>
+                            <div>
+                                <div className="fun-fact-label">Commit Spammer</div>
+                                <div className="fun-fact-val-large">{processedStats.commitSpammer?.name || 'N/A'}</div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                    {processedStats.commitSpammer ? (processedStats.commitSpammer.commits / (processedStats.commitSpammer.activeDays || 1)).toFixed(1) : 0} commits per active day
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div className="stats-row" style={{ marginTop: '2rem' }}>
@@ -954,6 +1294,129 @@ function App() {
                                         <div className="stat-value">{p.commits} commits</div>
                                     </div>
                                 ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="stats-row" style={{ marginTop: '2rem' }}>
+                        <div className="card glass chart-section flex-1">
+                            <div className="card-header" style={{ marginBottom: '0.5rem' }}>
+                                <Calendar size={20} color="var(--primary)" />
+                                <h2>Daily Champions</h2>
+                            </div>
+                            <div className="card-subtitle">Recognition of the top contributor for each day of the week based on commit volume.</div>
+                            <div className="chart-container" style={{ height: '320px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={processedStats.dayOfWeekData} margin={{ top: 25, right: 30, left: 10, bottom: 5 }}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                                        <XAxis dataKey="day" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 12 }} />
+                                        <YAxis stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 12 }} />
+                                        <Tooltip
+                                            cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                                            contentStyle={{
+                                                background: '#161b22',
+                                                border: '1px solid #30363d',
+                                                borderRadius: '8px',
+                                                color: '#fff'
+                                            }}
+                                            itemStyle={{ color: '#fff' }}
+                                            labelStyle={{ color: 'var(--primary)', fontWeight: 600 }}
+                                            formatter={(value, name, props) => [`${value} commits by ${props.payload.author}`, 'Champion']}
+                                        />
+                                        <Bar dataKey="commits" radius={[4, 4, 0, 0]}>
+                                            {processedStats.dayOfWeekData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={index >= 5 ? 'var(--secondary)' : 'var(--primary)'} />
+                                            ))}
+                                            <LabelList dataKey="author" position="top" fill="rgba(255,255,255,0.8)" fontSize={11} offset={12} />
+                                        </Bar>
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        <div className="card glass chart-section flex-1">
+                            <div className="card-header" style={{ marginBottom: '0.5rem' }}>
+                                <Activity size={20} color="var(--primary)" />
+                                <h2>Weekly Pulse by Author</h2>
+                            </div>
+                            <div className="card-subtitle">Activity trends of all visible contributors across the days of the week.</div>
+                            <div className="chart-container" style={{ height: '320px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={processedStats.authorsWeeklyComparison}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                                        <XAxis dataKey="day" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 12 }} />
+                                        <YAxis stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 12 }} />
+                                        <Tooltip
+                                            contentStyle={{
+                                                background: '#161b22',
+                                                border: '1px solid #30363d',
+                                                borderRadius: '8px',
+                                                color: '#fff'
+                                            }}
+                                            itemStyle={{ color: '#fff' }}
+                                            labelStyle={{ color: 'var(--primary)', fontWeight: 600 }}
+                                        />
+                                        <Legend />
+                                        {processedStats.authors.map((auth, idx) => (
+                                            <Line
+                                                key={auth.name}
+                                                type="monotone"
+                                                dataKey={auth.name}
+                                                stroke={[
+                                                    '#58a6ff', '#bc8cff', '#3fb950', '#d29922', '#f85149',
+                                                    '#79c0ff', '#ff7b72', '#ffa657', '#7ee787', '#a371f7'
+                                                ][idx % 10]}
+                                                strokeWidth={3}
+                                                dot={{ r: 4 }}
+                                                activeDot={{ r: 6 }}
+                                            />
+                                        ))}
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="stats-row" style={{ marginTop: '2rem' }}>
+                        <div className="card glass chart-section flex-2">
+                            <div className="card-header" style={{ marginBottom: '0.5rem' }}>
+                                <Activity size={20} color="var(--primary)" />
+                                <h2>Yearly Activity Comparison by Author</h2>
+                            </div>
+                            <div className="card-subtitle">Monthly commit trends for all visible contributors. Ideal for tracking long-term evolution and seasonal productivity.</div>
+                            <div className="chart-container" style={{ height: '400px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={processedStats.authorsYearlyComparison} margin={{ top: 10, right: 30, left: 10, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                                        <XAxis dataKey="month" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 11 }} />
+                                        <YAxis stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 11 }} />
+                                        <Tooltip
+                                            contentStyle={{
+                                                background: '#161b22',
+                                                border: '1px solid #30363d',
+                                                borderRadius: '8px',
+                                                color: '#fff'
+                                            }}
+                                            itemStyle={{ color: '#fff' }}
+                                            labelStyle={{ color: 'var(--primary)', fontWeight: 600 }}
+                                        />
+                                        <Legend wrapperStyle={{ paddingTop: '20px' }} />
+                                        {processedStats.authors.map((auth, idx) => (
+                                            <Line
+                                                key={auth.name}
+                                                type="monotone"
+                                                dataKey={auth.name}
+                                                stroke={[
+                                                    '#58a6ff', '#bc8cff', '#3fb950', '#d29922', '#f85149',
+                                                    '#79c0ff', '#ff7b72', '#ffa657', '#7ee787', '#a371f7'
+                                                ][idx % 10]}
+                                                strokeWidth={3}
+                                                dot={{ r: 3 }}
+                                                activeDot={{ r: 5 }}
+                                            />
+                                        ))}
+                                    </LineChart>
+                                </ResponsiveContainer>
                             </div>
                         </div>
                     </div>
