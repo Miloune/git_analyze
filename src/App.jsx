@@ -23,7 +23,9 @@ import {
     MessageSquare,
     Clock,
     Eye,
-    EyeOff
+    EyeOff,
+    Swords,
+    RefreshCw
 } from 'lucide-react';
 import {
     BarChart,
@@ -219,6 +221,99 @@ const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias
                     </div>
                 </div>
             </div>
+        </div>
+    );
+};
+
+const BATTLE_METRICS = [
+    { key: 'commits', label: 'Commits', icon: GitCommit },
+    { key: 'added', label: 'Lines Added', icon: PlusCircle },
+    { key: 'deleted', label: 'Lines Deleted', icon: MinusCircle },
+    { key: 'impactScore', label: 'Impact Score', icon: Zap },
+    { key: 'activeDays', label: 'Active Days', icon: Calendar },
+    { key: 'merges', label: 'Merges', icon: GitMerge },
+    { key: 'fixes', label: 'Bug Fixes', icon: Terminal },
+    { key: 'avgMsgLength', label: 'Msg Length', icon: MessageSquare }
+];
+
+const BattleArena = ({ authors }) => {
+    const [fighter1, setFighter1] = useState(null);
+    const [fighter2, setFighter2] = useState(null);
+    const [metric, setMetric] = useState(null);
+    const [winner, setWinner] = useState(null);
+
+    const startBattle = () => {
+        if (!authors || authors.length < 2) return;
+
+        const m = BATTLE_METRICS[Math.floor(Math.random() * BATTLE_METRICS.length)];
+        const pool = authors.filter(a => a.commits > 2); // Avoid near-empty accounts
+        if (pool.length < 2) return;
+
+        let p1 = pool[Math.floor(Math.random() * pool.length)];
+        let p2 = pool[Math.floor(Math.random() * pool.length)];
+
+        while (p1.name === p2.name) {
+            p2 = pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        setMetric(m);
+        setFighter1(p1);
+        setFighter2(p2);
+
+        const val1 = p1[m.key];
+        const val2 = p2[m.key];
+
+        if (val1 > val2) setWinner(p1.name);
+        else if (val2 > val1) setWinner(p2.name);
+        else setWinner('draw');
+
+        confetti({
+            particleCount: 150,
+            spread: 70,
+            origin: { y: 0.6 }
+        });
+    };
+
+    useEffect(() => {
+        startBattle();
+    }, [authors]);
+
+    if (!fighter1 || !fighter2 || !metric) return null;
+
+    return (
+        <div className="battle-container animate-fade-in">
+            <div className="battle-header">
+                <h2 style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>Face-Off</h2>
+                <div className="card-subtitle">Random clash of the titans! Who rules the {metric.label}?</div>
+            </div>
+
+            <div className="battle-arena">
+                <div className="battle-vs">VS</div>
+
+                <div className={`glass card battle-card ${winner === fighter1.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
+                    {winner === fighter1.name && <div className="battle-winner-badge">Champion</div>}
+                    <div className="battle-author-name">{fighter1.name}</div>
+                    <div className="battle-stat-circle">
+                        <div className="battle-stat-val">{(fighter1[metric.key] || 0).toLocaleString()}</div>
+                        <div className="battle-stat-label">{metric.label}</div>
+                        <metric.icon size={24} style={{ position: 'absolute', bottom: '15px', opacity: 0.1 }} />
+                    </div>
+                </div>
+
+                <div className={`glass card battle-card ${winner === fighter2.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
+                    {winner === fighter2.name && <div className="battle-winner-badge">Champion</div>}
+                    <div className="battle-author-name">{fighter2.name}</div>
+                    <div className="battle-stat-circle">
+                        <div className="battle-stat-val">{(fighter2[metric.key] || 0).toLocaleString()}</div>
+                        <div className="battle-stat-label">{metric.label}</div>
+                        <metric.icon size={24} style={{ position: 'absolute', bottom: '15px', opacity: 0.1 }} />
+                    </div>
+                </div>
+            </div>
+
+            <button className="battle-refresh-btn" onClick={startBattle}>
+                <RefreshCw size={20} /> New Match
+            </button>
         </div>
     );
 };
@@ -721,6 +816,12 @@ function App() {
                             onClick={() => setView('identities')}
                         >
                             <Users size={18} /> Identities
+                        </button>
+                        <button
+                            className={`nav-btn ${view === 'battle' ? 'active' : ''}`}
+                            onClick={() => setView('battle')}
+                        >
+                            <Swords size={18} /> Face-Off
                         </button>
                     </div>
 
@@ -1580,6 +1681,10 @@ function App() {
                     onRemoveAlias={removeAlias}
                     onToggleHide={toggleHideAuthor}
                 />
+            )}
+
+            {processedStats && view === 'battle' && (
+                <BattleArena authors={processedStats.authors} />
             )}
 
             {expandedCard && (
