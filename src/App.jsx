@@ -184,7 +184,8 @@ function App() {
                 ...a,
                 netChange: a.added - a.deleted,
                 streak: maxStreak,
-                projectCount: a.projects.size
+                projectCount: a.projects.size,
+                avgMsgLength: Math.round(a.totalMessageLength / a.commits)
             };
         });
 
@@ -453,6 +454,82 @@ function App() {
                                     <span className={`rank rank-${i + 1}`}>{i + 1}</span>
                                     <div className="author-name">{author.name}</div>
                                     <div className="stat-value">{author.projectCount} proj.</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* NEW METRICS: The Opposites */}
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Coffee size={18} color="#94a3b8" />
+                                <h3>The Tourist</h3>
+                                <MetricTooltip text="Fewest commits. Just here for the coffee?" />
+                            </div>
+                            {[...processedStats.authors].sort((a, b) => a.commits - b.commits).slice(0, topLimit).map((author, i) => (
+                                <div key={author.name} className="leaderboard-item">
+                                    <span className={`rank rank-${i + 1}`}>{i + 1}</span>
+                                    <div className="author-name">{author.name}</div>
+                                    <div className="stat-value">{author.commits} logs</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Zap size={18} color="#cbd5e1" style={{ opacity: 0.5 }} />
+                                <h3>The Minimalist</h3>
+                                <MetricTooltip text="Fewest lines added. Clean and quiet." />
+                            </div>
+                            {[...processedStats.authors].sort((a, b) => a.added - b.added).slice(0, topLimit).map((author, i) => (
+                                <div key={author.name} className="leaderboard-item">
+                                    <span className={`rank rank-${i + 1}`}>{i + 1}</span>
+                                    <div className="author-name">{author.name}</div>
+                                    <div className="stat-value">+{author.added}</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Trash2 size={18} color="#cbd5e1" style={{ opacity: 0.5 }} />
+                                <h3>The Hoarder</h3>
+                                <MetricTooltip text="Fewest lines deleted. Never lets go of code." />
+                            </div>
+                            {[...processedStats.authors].sort((a, b) => a.deleted - b.deleted).slice(0, topLimit).map((author, i) => (
+                                <div key={author.name} className="leaderboard-item">
+                                    <span className={`rank rank-${i + 1}`}>{i + 1}</span>
+                                    <div className="author-name">{author.name}</div>
+                                    <div className="stat-value">0 deleted?</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <MessageSquare size={18} color="#e879f9" />
+                                <h3>The Philosopher</h3>
+                                <MetricTooltip text="Longest average commit messages. Deep thoughts." />
+                            </div>
+                            {[...processedStats.authors].sort((a, b) => b.avgMsgLength - a.avgMsgLength).slice(0, topLimit).map((author, i) => (
+                                <div key={author.name} className="leaderboard-item">
+                                    <span className={`rank rank-${i + 1}`}>{i + 1}</span>
+                                    <div className="author-name">{author.name}</div>
+                                    <div className="stat-value">{author.avgMsgLength} chars</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="glass card">
+                            <div className="card-header">
+                                <Search size={18} color="#94a3b8" />
+                                <h3>The Concise</h3>
+                                <MetricTooltip text="Shortest average commit messages. No time to chat." />
+                            </div>
+                            {[...processedStats.authors].sort((a, b) => a.avgMsgLength - b.avgMsgLength).slice(0, topLimit).map((author, i) => (
+                                <div key={author.name} className="leaderboard-item">
+                                    <span className={`rank rank-${i + 1}`}>{i + 1}</span>
+                                    <div className="author-name">{author.name}</div>
+                                    <div className="stat-value">{author.avgMsgLength} chars</div>
                                 </div>
                             ))}
                         </div>
