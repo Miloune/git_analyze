@@ -68,7 +68,7 @@ const LeaderboardModal = ({ isOpen, onClose, title, data, renderValue, icon: Ico
                             {rank <= 3 ? <Trophy size={16} className={`medal medal-${rank}`} /> : `${rank}.`}
                         </div>
                         <div className="leaderboard-name">
-                            {item.name}
+                            <span className="truncate-text">{item.name}</span>
                             <div className="badge-container">
                                 {item.project && <div className="project-tag">{item.project}</div>}
                                 {item.author && <div className="author-tag">{item.author}</div>}
@@ -98,7 +98,7 @@ const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color,
                 <div key={item.name + i} className="leaderboard-item">
                     <span className={`rank rank-${i + 1}`}>{i + 1}</span>
                     <div className="author-name">
-                        {item.name}
+                        <span className="truncate-text">{item.name}</span>
                         <div className="badge-container">
                             {item.project && <div className="project-tag">{item.project}</div>}
                             {item.author && <div className="author-tag">{item.author}</div>}
