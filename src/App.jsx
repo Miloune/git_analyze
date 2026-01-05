@@ -445,11 +445,19 @@ function App() {
                 maxStreak = Math.max(maxStreak, currentStreak);
                 lastDate = d;
             });
+            const impactScore = (a.commits * 10) +
+                Math.round(a.added / 50) +
+                Math.round(a.deleted / 100) +
+                (maxStreak * 20) +
+                (a.fixes * 15) +
+                (a.projects.size * 10);
+
             return {
                 ...a,
                 netChange: a.added - a.deleted,
                 streak: maxStreak,
                 projectCount: a.projects.size,
+                impactScore,
                 avgMsgLength: a.commits > 0 ? Math.round(a.totalMessageLength / a.commits) : 0,
                 aliases: Array.from(a.aliases).filter(an => an !== a.name)
             };
@@ -905,6 +913,69 @@ function App() {
                                     </PieChart>
                                 </ResponsiveContainer>
                             </div>
+                        </div>
+                    </div>
+                    <div style={{ marginTop: '5rem', paddingBottom: '3rem' }}>
+                        <h2 className="title" style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>🏆 The Grand Finale</h2>
+                        <p style={{ textAlign: 'center', color: 'var(--text-muted)', marginBottom: '3rem' }}>
+                            Behold the masters of the codebase. The Ultimate MVP Podium.
+                        </p>
+
+                        {processedStats.authors.length >= 3 && (
+                            <div className="podium-container animate-fade-in">
+                                {/* 3rd Place - Left */}
+                                <div className="podium-spot rank-3">
+                                    <div className="podium-label">3rd Place</div>
+                                    <div className="podium-medal" style={{ color: '#cd7f32' }}>🥉</div>
+                                    <div className="podium-name">{[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[2]?.name}</div>
+                                    <div className="podium-score">
+                                        {Math.round([...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[2]?.impactScore).toLocaleString()} pts
+                                    </div>
+                                </div>
+
+                                {/* 1st Place - Middle */}
+                                <div className="podium-spot rank-1">
+                                    <div className="podium-label">Ultimate MVP</div>
+                                    <div className="podium-medal" style={{ color: '#ffd700' }}>🥇</div>
+                                    <div className="podium-name">{[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[0]?.name}</div>
+                                    <div className="podium-score">
+                                        {Math.round([...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[0]?.impactScore).toLocaleString()} pts
+                                    </div>
+                                </div>
+
+                                {/* 2nd Place - Right */}
+                                <div className="podium-spot rank-2">
+                                    <div className="podium-label">2nd Place</div>
+                                    <div className="podium-medal" style={{ color: '#c0c0c0' }}>🥈</div>
+                                    <div className="podium-name">{[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[1]?.name}</div>
+                                    <div className="podium-score">
+                                        {Math.round([...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[1]?.impactScore).toLocaleString()} pts
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="stats-grid" style={{ marginTop: '4rem' }}>
+                            <LeaderboardCard
+                                title="MVP Hall of Fame"
+                                icon={Trophy}
+                                color="#10b981"
+                                tooltip="The full impact ranking. Legends never die."
+                                data={[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)}
+                                renderValue={a => Math.round(a.impactScore).toLocaleString()}
+                                unit="pts"
+                                onExpand={() => setExpandedCard({ title: "MVP Hall of Fame", data: [...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore), renderValue: a => Math.round(a.impactScore).toLocaleString(), icon: Trophy, unit: "pts", color: "#10b981" })}
+                            />
+                            <LeaderboardCard
+                                title="The Stealthy Lurkers"
+                                icon={Coffee}
+                                color="#94a3b8"
+                                tooltip="Operating in the shadows. Low impact, high chill."
+                                data={[...processedStats.authors].sort((a, b) => a.impactScore - b.impactScore)}
+                                renderValue={a => Math.round(a.impactScore).toLocaleString()}
+                                unit="pts"
+                                onExpand={() => setExpandedCard({ title: "The Stealthy Lurkers", data: [...processedStats.authors].sort((a, b) => a.impactScore - b.impactScore), renderValue: a => Math.round(a.impactScore).toLocaleString(), icon: Coffee, unit: "pts", color: "#94a3b8" })}
+                            />
                         </div>
                     </div>
                 </div>
