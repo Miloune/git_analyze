@@ -1,18 +1,27 @@
 import express from 'express';
+import fileUpload from 'express-fileupload';
 import cors from 'cors';
 import { simpleGit } from 'simple-git';
 import fg from 'fast-glob';
 import path from 'path';
 import fs from 'fs';
 
-const app = express();
-app.use(cors());
-app.use(express.json());
-
 const PORT = 3001;
 const ALIASES_FILE = path.join(process.cwd(), 'aliases.json');
 const HIDDEN_FILE = path.join(process.cwd(), 'hidden.json');
 const CACHE_FILE = path.join(process.cwd(), 'cache.json');
+const AVATARS_FILE = path.join(process.cwd(), 'avatars.json');
+const UPLOADS_DIR = path.join(process.cwd(), 'uploads');
+
+if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR);
+}
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(fileUpload());
+app.use('/uploads', express.static(UPLOADS_DIR));
 
 // Helper to read JSON files safely
 const readJson = (file) => {
@@ -53,6 +62,37 @@ app.get('/api/hidden-authors', (req, res) => {
 app.post('/api/hidden-authors', (req, res) => {
     saveJson(HIDDEN_FILE, req.body);
     res.json({ success: true });
+});
+
+app.get('/api/avatars', (req, res) => {
+    res.json(readJson(AVATARS_FILE) || {});
+});
+
+app.post('/api/upload-avatar', (req, res) => {
+    if (!req.files || !req.files.avatar) {
+        return res.status(400).json({ error: 'No avatar uploaded' });
+    }
+
+    const { author } = req.body;
+    if (!author) {
+        return res.status(400).json({ error: 'Author name is required' });
+    }
+
+    const avatar = req.files.avatar;
+    const ext = path.extname(avatar.name);
+    const safeName = author.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    const fileName = `${safeName}_${Date.now()}${ext}`;
+    const filePath = path.join(UPLOADS_DIR, fileName);
+
+    avatar.mv(filePath, (err) => {
+        if (err) return res.status(500).send(err);
+
+        const avatars = readJson(AVATARS_FILE) || {};
+        avatars[author] = `http://localhost:${PORT}/uploads/${fileName}`;
+        saveJson(AVATARS_FILE, avatars);
+
+        res.json({ success: true, url: avatars[author] });
+    });
 });
 
 app.get('/api/analyze-stream', async (req, res) => {

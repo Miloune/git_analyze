@@ -25,7 +25,8 @@ import {
     Eye,
     EyeOff,
     Swords,
-    RefreshCw
+    RefreshCw,
+    Camera
 } from 'lucide-react';
 import {
     BarChart,
@@ -117,7 +118,53 @@ const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color,
     );
 };
 
-const AuthorCard = ({ author, isHidden, onToggleHide, onRemoveAlias }) => (
+const AuthorAvatar = ({ authorName, avatarUrl, onUpload }) => {
+    const fileInputRef = useRef(null);
+
+    const handleFileChange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('avatar', file);
+        formData.append('author', authorName);
+
+        try {
+            const res = await fetch('http://localhost:3001/api/upload-avatar', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                onUpload(authorName, data.url);
+            }
+        } catch (err) {
+            console.error('Upload failed:', err);
+        }
+    };
+
+    return (
+        <div className="avatar-section">
+            {avatarUrl ? (
+                <img src={avatarUrl} alt={authorName} className="avatar-preview-small" />
+            ) : (
+                <div className="avatar-preview-small pfp-placeholder" style={{ fontSize: '10px' }}>NO PFP</div>
+            )}
+            <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept="image/*"
+                style={{ display: 'none' }}
+            />
+            <button className="avatar-upload-btn" onClick={() => fileInputRef.current?.click()}>
+                <Camera size={14} /> Change Photo
+            </button>
+        </div>
+    );
+};
+
+const AuthorCard = ({ author, isHidden, onToggleHide, onRemoveAlias, avatarUrl, onAvatarUpload }) => (
     <div className={`identity-card ${isHidden ? 'hidden-identity' : ''}`}>
         <div className="identity-main">
             <div className="author-info-main">
@@ -132,6 +179,11 @@ const AuthorCard = ({ author, isHidden, onToggleHide, onRemoveAlias }) => (
                 {isHidden ? <EyeOff size={22} /> : <Eye size={22} />}
             </button>
         </div>
+        <AuthorAvatar
+            authorName={author.name}
+            avatarUrl={avatarUrl}
+            onUpload={onAvatarUpload}
+        />
         {author.aliases.length > 0 && (
             <div className="alias-pills">
                 {author.aliases.map(alias => (
@@ -145,7 +197,7 @@ const AuthorCard = ({ author, isHidden, onToggleHide, onRemoveAlias }) => (
     </div>
 );
 
-const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias, onToggleHide }) => {
+const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias, onToggleHide, avatarMap, onAvatarUpload }) => {
     const [selectedSource, setSelectedSource] = useState('');
     const [selectedTarget, setSelectedTarget] = useState('');
 
@@ -216,6 +268,8 @@ const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias
                                 isHidden={hiddenAuthors.includes(author.name)}
                                 onToggleHide={onToggleHide}
                                 onRemoveAlias={onRemoveAlias}
+                                avatarUrl={avatarMap[author.name]}
+                                onAvatarUpload={onAvatarUpload}
                             />
                         ))}
                     </div>
@@ -236,7 +290,7 @@ const BATTLE_METRICS = [
     { key: 'avgMsgLength', label: 'Msg Length', icon: MessageSquare }
 ];
 
-const BattleArena = ({ authors }) => {
+const BattleArena = ({ authors, avatarMap }) => {
     const [fighter1, setFighter1] = useState(null);
     const [fighter2, setFighter2] = useState(null);
     const [metric, setMetric] = useState(null);
@@ -292,6 +346,17 @@ const BattleArena = ({ authors }) => {
 
                 <div className={`glass card battle-card ${winner === fighter1.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
                     {winner === fighter1.name && <div className="battle-winner-badge">Champion</div>}
+
+                    <div className="battle-avatar-container">
+                        {avatarMap[fighter1.name] ? (
+                            <img src={avatarMap[fighter1.name]} alt={fighter1.name} className="battle-pfp" />
+                        ) : (
+                            <div className="pfp-placeholder">
+                                <Users size={48} />
+                            </div>
+                        )}
+                    </div>
+
                     <div className="battle-author-name">{fighter1.name}</div>
                     <div className="battle-stat-circle">
                         <div className="battle-stat-val">{(fighter1[metric.key] || 0).toLocaleString()}</div>
@@ -302,6 +367,17 @@ const BattleArena = ({ authors }) => {
 
                 <div className={`glass card battle-card ${winner === fighter2.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
                     {winner === fighter2.name && <div className="battle-winner-badge">Champion</div>}
+
+                    <div className="battle-avatar-container">
+                        {avatarMap[fighter2.name] ? (
+                            <img src={avatarMap[fighter2.name]} alt={fighter2.name} className="battle-pfp" />
+                        ) : (
+                            <div className="pfp-placeholder">
+                                <Users size={48} />
+                            </div>
+                        )}
+                    </div>
+
                     <div className="battle-author-name">{fighter2.name}</div>
                     <div className="battle-stat-circle">
                         <div className="battle-stat-val">{(fighter2[metric.key] || 0).toLocaleString()}</div>
@@ -329,7 +405,8 @@ function App() {
     const [hiddenAuthors, setHiddenAuthors] = useState([]);
     const [expandedCard, setExpandedCard] = useState(null);
     const [isCached, setIsCached] = useState(false);
-    const [view, setView] = useState('dashboard'); // 'dashboard' | 'identities'
+    const [view, setView] = useState('dashboard'); // 'dashboard' | 'identities' | 'battle'
+    const [avatarMap, setAvatarMap] = useState({});
     const [podiumSeen, setPodiumSeen] = useState(false);
     const podiumRef = useRef(null);
 
@@ -345,6 +422,11 @@ function App() {
             .then(res => res.json())
             .then(data => setHiddenAuthors(data || []))
             .catch(err => console.error('Failed to load hidden authors:', err));
+
+        fetch('http://localhost:3001/api/avatars')
+            .then(res => res.json())
+            .then(data => setAvatarMap(data || {}))
+            .catch(err => console.error('Failed to load avatars:', err));
     }, []);
 
     // Save aliases when they change
@@ -1611,38 +1693,70 @@ function App() {
 
                         {processedStats.authors.length >= 3 && (
                             <div className={`podium-container ${podiumSeen ? 'is-visible' : ''}`} ref={podiumRef}>
-                                {/* 3rd Place - Left */}
-                                <div className="podium-spot rank-3">
-                                    <div className="podium-label">3rd Place</div>
-                                    <div className="podium-medal" style={{ color: '#cd7f32' }}>🥉</div>
-                                    <div className="podium-name">{[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[2]?.name}</div>
-                                    <div className="podium-score">
-                                        {Math.round([...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[2]?.impactScore).toLocaleString()} pts
-                                    </div>
-                                </div>
+                                {(() => {
+                                    const sorted = [...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore);
+                                    const p1 = sorted[0];
+                                    const p2 = sorted[1];
+                                    const p3 = sorted[2];
 
-                                {/* 1st Place - Middle */}
-                                <div className="podium-spot rank-1">
-                                    <svg className="podium-border-svg">
-                                        <rect x="0" y="0" width="100%" height="100%" rx="1.5rem" pathLength="100" />
-                                    </svg>
-                                    <div className="podium-label">Ultimate MVP</div>
-                                    <div className="podium-medal" style={{ color: '#ffd700' }}>🥇</div>
-                                    <div className="podium-name">{[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[0]?.name}</div>
-                                    <div className="podium-score">
-                                        {Math.round([...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[0]?.impactScore).toLocaleString()} pts
-                                    </div>
-                                </div>
+                                    return (
+                                        <>
+                                            {/* 3rd Place - Left */}
+                                            <div className="podium-spot rank-3">
+                                                <div className="podium-label">3rd Place</div>
+                                                <div className="podium-avatar-wrapper">
+                                                    {p3 && avatarMap[p3.name] ? (
+                                                        <img src={avatarMap[p3.name]} alt={p3.name} className="podium-avatar" />
+                                                    ) : (
+                                                        <div className="podium-avatar pfp-placeholder" style={{ border: 'none' }}><Users size={24} /></div>
+                                                    )}
+                                                </div>
+                                                <div className="podium-medal" style={{ color: '#cd7f32' }}>🥉</div>
+                                                <div className="podium-name">{p3?.name}</div>
+                                                <div className="podium-score">
+                                                    {Math.round(p3?.impactScore || 0).toLocaleString()} pts
+                                                </div>
+                                            </div>
 
-                                {/* 2nd Place - Right */}
-                                <div className="podium-spot rank-2">
-                                    <div className="podium-label">2nd Place</div>
-                                    <div className="podium-medal" style={{ color: '#c0c0c0' }}>🥈</div>
-                                    <div className="podium-name">{[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[1]?.name}</div>
-                                    <div className="podium-score">
-                                        {Math.round([...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[1]?.impactScore).toLocaleString()} pts
-                                    </div>
-                                </div>
+                                            {/* 1st Place - Middle */}
+                                            <div className="podium-spot rank-1">
+                                                <svg className="podium-border-svg">
+                                                    <rect x="0" y="0" width="100%" height="100%" rx="1.5rem" pathLength="100" />
+                                                </svg>
+                                                <div className="podium-label">Ultimate MVP</div>
+                                                <div className="podium-avatar-wrapper" style={{ width: '80px', height: '80px' }}>
+                                                    {p1 && avatarMap[p1.name] ? (
+                                                        <img src={avatarMap[p1.name]} alt={p1.name} className="podium-avatar" />
+                                                    ) : (
+                                                        <div className="podium-avatar pfp-placeholder" style={{ border: 'none' }}><Users size={32} /></div>
+                                                    )}
+                                                </div>
+                                                <div className="podium-medal" style={{ color: '#ffd700' }}>🥇</div>
+                                                <div className="podium-name">{p1?.name}</div>
+                                                <div className="podium-score">
+                                                    {Math.round(p1?.impactScore || 0).toLocaleString()} pts
+                                                </div>
+                                            </div>
+
+                                            {/* 2nd Place - Right */}
+                                            <div className="podium-spot rank-2">
+                                                <div className="podium-label">2nd Place</div>
+                                                <div className="podium-avatar-wrapper">
+                                                    {p2 && avatarMap[p2.name] ? (
+                                                        <img src={avatarMap[p2.name]} alt={p2.name} className="podium-avatar" />
+                                                    ) : (
+                                                        <div className="podium-avatar pfp-placeholder" style={{ border: 'none' }}><Users size={24} /></div>
+                                                    )}
+                                                </div>
+                                                <div className="podium-medal" style={{ color: '#c0c0c0' }}>🥈</div>
+                                                <div className="podium-name">{p2?.name}</div>
+                                                <div className="podium-score">
+                                                    {Math.round(p2?.impactScore || 0).toLocaleString()} pts
+                                                </div>
+                                            </div>
+                                        </>
+                                    );
+                                })()}
                             </div>
                         )}
 
@@ -1680,11 +1794,13 @@ function App() {
                     onMerge={mergeAuthors}
                     onRemoveAlias={removeAlias}
                     onToggleHide={toggleHideAuthor}
+                    avatarMap={avatarMap}
+                    onAvatarUpload={(name, url) => setAvatarMap(prev => ({ ...prev, [name]: url }))}
                 />
             )}
 
             {processedStats && view === 'battle' && (
-                <BattleArena authors={processedStats.authors} />
+                <BattleArena authors={processedStats.authors} avatarMap={avatarMap} />
             )}
 
             {expandedCard && (
