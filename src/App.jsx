@@ -67,7 +67,13 @@ const LeaderboardModal = ({ isOpen, onClose, title, data, renderValue, icon: Ico
                         <div className="leaderboard-rank">
                             {rank <= 3 ? <Trophy size={16} className={`medal medal-${rank}`} /> : `${rank}.`}
                         </div>
-                        <span className="leaderboard-name">{item.name}</span>
+                        <div className="leaderboard-name">
+                            {item.name}
+                            <div className="badge-container">
+                                {item.project && <div className="project-tag">{item.project}</div>}
+                                {item.author && <div className="author-tag">{item.author}</div>}
+                            </div>
+                        </div>
                         <span className="leaderboard-value" style={rank <= 3 ? { color: color || 'var(--primary)' } : {}}>
                             {Icon && <Icon size={16} style={{ marginRight: '8px', opacity: 0.8 }} />}
                             {renderValue(item)} {unit}
@@ -88,12 +94,18 @@ const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color,
                 <h3>{title}</h3>
             </div>
             <div className="card-subtitle">{tooltip}</div>
-            {topData.map((author, i) => (
-                <div key={author.name} className="leaderboard-item">
+            {topData.map((item, i) => (
+                <div key={item.name + i} className="leaderboard-item">
                     <span className={`rank rank-${i + 1}`}>{i + 1}</span>
-                    <div className="author-name">{author.name}</div>
+                    <div className="author-name">
+                        {item.name}
+                        <div className="badge-container">
+                            {item.project && <div className="project-tag">{item.project}</div>}
+                            {item.author && <div className="author-tag">{item.author}</div>}
+                        </div>
+                    </div>
                     <div className="stat-value" style={{ color }}>
-                        {renderValue(author)} {unit}
+                        {renderValue(item)} {unit}
                     </div>
                 </div>
             ))}
@@ -484,6 +496,14 @@ function App() {
         const topDay = Object.entries(dayStats).sort((a, b) => b[1] - a[1])[0];
         const topHour = hourStats.indexOf(Math.max(...hourStats));
 
+        const topAddedCommits = [...filteredStats]
+            .sort((a, b) => b.added - a.added)
+            .slice(0, 10);
+
+        const topDeletedCommits = [...filteredStats]
+            .sort((a, b) => b.deleted - a.deleted)
+            .slice(0, 10);
+
         return {
             authors: authorList,
             allAuthors,
@@ -497,7 +517,9 @@ function App() {
             longestMsg,
             shortestMsg,
             topDay: { date: topDay?.[0], count: topDay?.[1] },
-            topHour
+            topHour,
+            topAddedCommits,
+            topDeletedCommits
         };
     }, [filteredStats, aliasMap, hiddenAuthors]);
 
@@ -809,6 +831,46 @@ function App() {
                             renderValue={a => a.avgMsgLength}
                             unit="chars"
                             onExpand={() => setExpandedCard({ title: "The Concise", data: [...processedStats.authors].sort((a, b) => a.avgMsgLength - b.avgMsgLength), renderValue: a => a.avgMsgLength, icon: Search, unit: "chars" })}
+                        />
+                    </div>
+
+                    <h2 style={{ marginBottom: '1.5rem', marginTop: '4rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <Zap color="#10b981" /> Massive Commits
+                    </h2>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                        <LeaderboardCard
+                            title="The Giant Additions"
+                            icon={PlusCircle}
+                            color="#10b981"
+                            tooltip="Massive code drops. One commit to rule them all."
+                            data={processedStats.topAddedCommits.map(c => ({ ...c, name: c.message }))}
+                            renderValue={c => `+${c.added.toLocaleString()}`}
+                            unit="lines"
+                            onExpand={() => setExpandedCard({
+                                title: "Giant Additions",
+                                data: processedStats.topAddedCommits.map(c => ({ ...c, name: c.message })),
+                                renderValue: c => `+${c.added.toLocaleString()}`,
+                                icon: PlusCircle,
+                                color: "#10b981",
+                                unit: "lines"
+                            })}
+                        />
+                        <LeaderboardCard
+                            title="The Epic Deletions"
+                            icon={MinusCircle}
+                            color="#ef4444"
+                            tooltip="Massive code purges. Refactoring at its peak."
+                            data={processedStats.topDeletedCommits.map(c => ({ ...c, name: c.message }))}
+                            renderValue={c => `-${c.deleted.toLocaleString()}`}
+                            unit="lines"
+                            onExpand={() => setExpandedCard({
+                                title: "Epic Deletions",
+                                data: processedStats.topDeletedCommits.map(c => ({ ...c, name: c.message })),
+                                renderValue: c => `-${c.deleted.toLocaleString()}`,
+                                icon: MinusCircle,
+                                color: "#ef4444",
+                                unit: "lines"
+                            })}
                         />
                     </div>
 
