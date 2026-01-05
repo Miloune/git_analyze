@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import confetti from 'canvas-confetti';
 import {
     Trophy,
     GitCommit,
@@ -220,6 +221,9 @@ function App() {
     const [expandedCard, setExpandedCard] = useState(null);
     const [isCached, setIsCached] = useState(false);
     const [view, setView] = useState('dashboard'); // 'dashboard' | 'identities'
+    const [podiumSeen, setPodiumSeen] = useState(false);
+    const podiumRef = useRef(null);
+
 
     // Load aliases and hidden authors on mount
     useEffect(() => {
@@ -495,7 +499,41 @@ function App() {
             topDay: { date: topDay?.[0], count: topDay?.[1] },
             topHour
         };
-    }, [filteredStats, aliasMap]);
+    }, [filteredStats, aliasMap, hiddenAuthors]);
+
+    // Confetti trigger for Grand Finale
+    useEffect(() => {
+        if (!podiumRef.current || !processedStats) return;
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting) {
+                const duration = 3 * 1000;
+                const animationEnd = Date.now() + duration;
+                const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+                const randomInRange = (min, max) => Math.random() * (max - min) + min;
+
+                const interval = setInterval(function () {
+                    const timeLeft = animationEnd - Date.now();
+
+                    if (timeLeft <= 0) {
+                        return clearInterval(interval);
+                    }
+
+                    const particleCount = 50 * (timeLeft / duration);
+                    // since particles fall down, start a bit higher than random
+                    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+                    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+                }, 250);
+
+                setPodiumSeen(true);
+                observer.disconnect();
+            }
+        }, { threshold: 0.2 }); // Trigger a bit earlier
+
+        observer.observe(podiumRef.current);
+        return () => observer.disconnect();
+    }, [processedStats]);
 
     return (
         <div className="container">
@@ -946,7 +984,7 @@ function App() {
                         </p>
 
                         {processedStats.authors.length >= 3 && (
-                            <div className="podium-container animate-fade-in">
+                            <div className={`podium-container ${podiumSeen ? 'is-visible' : ''}`} ref={podiumRef}>
                                 {/* 3rd Place - Left */}
                                 <div className="podium-spot rank-3">
                                     <div className="podium-label">3rd Place</div>
@@ -959,6 +997,9 @@ function App() {
 
                                 {/* 1st Place - Middle */}
                                 <div className="podium-spot rank-1">
+                                    <svg className="podium-border-svg">
+                                        <rect x="0" y="0" width="100%" height="100%" rx="1.5rem" pathLength="100" />
+                                    </svg>
                                     <div className="podium-label">Ultimate MVP</div>
                                     <div className="podium-medal" style={{ color: '#ffd700' }}>🥇</div>
                                     <div className="podium-name">{[...processedStats.authors].sort((a, b) => b.impactScore - a.impactScore)[0]?.name}</div>
