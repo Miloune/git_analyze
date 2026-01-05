@@ -32,7 +32,11 @@ import {
     ResponsiveContainer,
     LineChart,
     Line,
-    CartesianGrid
+    CartesianGrid,
+    PieChart,
+    Pie,
+    Cell,
+    Legend
 } from 'recharts';
 import { format, getHours, getDay, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth } from 'date-fns';
 
@@ -453,17 +457,29 @@ function App() {
 
         const authorList = allAuthors.filter(a => !hiddenAuthors.includes(a.name));
 
-        const topDay = Object.entries(dayStats).sort((a, b) => b[1] - a[1])[0];
-        const topHour = hourStats.indexOf(Math.max(...hourStats));
-
         const timeline = Object.values(timelineMap)
             .sort((a, b) => a.sortKey - b.sortKey);
+
+        const projectDistribution = Object.values(projects)
+            .sort((a, b) => b.commits - a.commits)
+            .slice(0, 6)
+            .map(p => ({ name: p.name, value: p.commits }));
+
+        const authorDistribution = authorList
+            .sort((a, b) => b.commits - a.commits)
+            .slice(0, 6)
+            .map(a => ({ name: a.name, value: a.commits }));
+
+        const topDay = Object.entries(dayStats).sort((a, b) => b[1] - a[1])[0];
+        const topHour = hourStats.indexOf(Math.max(...hourStats));
 
         return {
             authors: authorList,
             allAuthors,
             projects: Object.values(projects).sort((a, b) => b.commits - a.commits).slice(0, 5),
             timeline,
+            projectDistribution,
+            authorDistribution,
             totalCommits: filteredStats.length,
             totalAdded: authorList.reduce((acc, a) => acc + a.added, 0),
             totalDeleted: authorList.reduce((acc, a) => acc + a.deleted, 0),
@@ -761,16 +777,34 @@ function App() {
                     </div>
 
                     <div className="stats-row" style={{ marginTop: '2rem' }}>
-                        <div className="glass card flex-2">
-                            <div className="card-header"><Activity color="#a855f7" size={20} /><h2>Activity Trend</h2></div>
-                            <div className="chart-container">
+                        <div className="card glass chart-section flex-2">
+                            <div className="card-header">
+                                <Activity size={20} color="var(--primary)" />
+                                <h2>Activity Trend</h2>
+                                <MetricTooltip text="Monthly commit frequency over the selected period. Helps identify your most productive months." />
+                            </div>
+                            <div className="chart-container" style={{ height: '350px' }}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <LineChart data={processedStats.timeline}>
                                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                                        <XAxis dataKey="month" stroke="var(--text-muted)" />
-                                        <YAxis stroke="var(--text-muted)" />
-                                        <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid rgba(255,255,255,0.1)' }} />
-                                        <Line type="monotone" dataKey="commits" stroke="var(--primary)" strokeWidth={3} />
+                                        <XAxis
+                                            dataKey="month"
+                                            stroke="rgba(255,255,255,0.5)"
+                                            fontSize={12}
+                                        />
+                                        <YAxis stroke="rgba(255,255,255,0.5)" fontSize={12} />
+                                        <Tooltip
+                                            contentStyle={{
+                                                background: '#161b22',
+                                                border: '1px solid #30363d',
+                                                borderRadius: '8px',
+                                                color: '#fff'
+                                            }}
+                                            itemStyle={{ color: '#fff' }}
+                                            labelStyle={{ color: 'var(--primary)', fontWeight: 600 }}
+                                            formatter={(value) => [`${value} commits`, 'Activity']}
+                                        />
+                                        <Line type="monotone" dataKey="commits" stroke="var(--primary)" strokeWidth={3} dot={{ r: 4, fill: 'var(--primary)' }} />
                                     </LineChart>
                                 </ResponsiveContainer>
                             </div>
@@ -778,15 +812,99 @@ function App() {
 
                         <div className="glass card flex-1">
                             <div className="card-header"><Flame color="#f87171" size={20} /><h2>Hottest Projects</h2></div>
-                            {processedStats.projects.map(p => (
-                                <div key={p.name} className="leaderboard-item">
-                                    <div className="author-info">
-                                        <div className="author-name">{p.name}</div>
-                                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{p.added.toLocaleString()} lines</div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                {processedStats.projects.map(p => (
+                                    <div key={p.name} className="leaderboard-item">
+                                        <div className="author-info">
+                                            <div className="author-name">{p.name}</div>
+                                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{p.added.toLocaleString()} lines</div>
+                                        </div>
+                                        <div className="stat-value">{p.commits} commits</div>
                                     </div>
-                                    <div className="stat-value">{p.commits} commits</div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="stats-row" style={{ marginTop: '2rem' }}>
+                        <div className="card glass chart-section flex-1">
+                            <div className="card-header">
+                                <Layers size={20} color="var(--primary)" />
+                                <h2>Project Distribution</h2>
+                                <MetricTooltip text="Breakdown of commits across your different projects. Shows where your focus is." />
+                            </div>
+                            <div className="chart-container" style={{ height: '280px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={processedStats.projectDistribution}
+                                            cx="50%"
+                                            cy="50%"
+                                            innerRadius={60}
+                                            outerRadius={80}
+                                            paddingAngle={5}
+                                            dataKey="value"
+                                        >
+                                            {processedStats.projectDistribution.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={[
+                                                    '#3fb950', '#238636', '#1f6feb', '#58a6ff', '#8b949e', '#d29922'
+                                                ][index % 6]} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip
+                                            contentStyle={{
+                                                background: '#161b22',
+                                                border: '1px solid #30363d',
+                                                borderRadius: '8px',
+                                                color: '#fff'
+                                            }}
+                                            itemStyle={{ color: '#fff' }}
+                                            formatter={(value, name) => [`${value} commits`, name]}
+                                        />
+                                        <Legend iconType="circle" wrapperStyle={{ paddingTop: '10px' }} />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        <div className="card glass chart-section flex-1">
+                            <div className="card-header">
+                                <Users size={20} color="var(--primary)" />
+                                <h2>Commit Share</h2>
+                                <MetricTooltip text="Percentage of total commits contributed by each author. Who is pulling the most weight?" />
+                            </div>
+                            <div className="chart-container" style={{ height: '280px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={processedStats.authorDistribution}
+                                            cx="50%"
+                                            cy="50%"
+                                            innerRadius={60}
+                                            outerRadius={80}
+                                            paddingAngle={5}
+                                            dataKey="value"
+                                        >
+                                            {processedStats.authorDistribution.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={[
+                                                    '#1f6feb', '#58a6ff', '#8b949e', '#d29922', '#f85149', '#79c0ff'
+                                                ][index % 6]} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip
+                                            contentStyle={{
+                                                background: '#161b22',
+                                                border: '1px solid #30363d',
+                                                borderRadius: '8px',
+                                                color: '#fff'
+                                            }}
+                                            itemStyle={{ color: '#fff' }}
+                                            formatter={(value, name) => [`${value} commits`, name]}
+                                        />
+                                        <Legend iconType="circle" wrapperStyle={{ paddingTop: '10px' }} />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
                         </div>
                     </div>
                 </div>
