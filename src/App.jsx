@@ -40,12 +40,6 @@ import {
 } from 'recharts';
 import { format, getHours, getDay, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth } from 'date-fns';
 
-const MetricTooltip = ({ text }) => (
-    <div className="tooltip-container">
-        <HelpCircle size={14} className="help-icon" />
-        <span className="tooltip-text">{text}</span>
-    </div>
-);
 
 const Modal = ({ isOpen, onClose, title, children }) => {
     if (!isOpen) return null;
@@ -88,11 +82,11 @@ const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color,
     const topData = data.slice(0, topLimit);
     return (
         <div className="glass card clickable-card" onClick={onExpand}>
-            <div className="card-header">
+            <div className="card-header" style={{ marginBottom: '0.5rem' }}>
                 <Icon size={18} color={color} />
                 <h3>{title}</h3>
-                <MetricTooltip text={tooltip} />
             </div>
+            <div className="card-subtitle">{tooltip}</div>
             {topData.map((author, i) => (
                 <div key={author.name} className="leaderboard-item">
                     <span className={`rank rank-${i + 1}`}>{i + 1}</span>
@@ -786,11 +780,11 @@ function App() {
 
                     <div className="stats-row" style={{ marginTop: '2rem' }}>
                         <div className="card glass chart-section flex-2">
-                            <div className="card-header">
+                            <div className="card-header" style={{ marginBottom: '0.5rem' }}>
                                 <Activity size={20} color="var(--primary)" />
                                 <h2>Activity Trend</h2>
-                                <MetricTooltip text="Monthly commit frequency over the selected period. Helps identify your most productive months." />
                             </div>
+                            <div className="card-subtitle">Monthly commit frequency over the selected period. Helps identify your most productive months.</div>
                             <div className="chart-container" style={{ height: '350px' }}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <LineChart data={processedStats.timeline}>
@@ -836,11 +830,11 @@ function App() {
 
                     <div className="stats-row" style={{ marginTop: '2rem' }}>
                         <div className="card glass chart-section flex-1">
-                            <div className="card-header">
+                            <div className="card-header" style={{ marginBottom: '0.5rem' }}>
                                 <Layers size={20} color="var(--primary)" />
                                 <h2>Project Distribution</h2>
-                                <MetricTooltip text="Breakdown of commits across your different projects. Shows where your focus is." />
                             </div>
+                            <div className="card-subtitle">Breakdown of commits across your different projects. Shows where your focus is.</div>
                             <div className="chart-container" style={{ height: '280px' }}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
@@ -876,11 +870,11 @@ function App() {
                         </div>
 
                         <div className="card glass chart-section flex-1">
-                            <div className="card-header">
+                            <div className="card-header" style={{ marginBottom: '0.5rem' }}>
                                 <Users size={20} color="var(--primary)" />
                                 <h2>Commit Share</h2>
-                                <MetricTooltip text="Percentage of total commits contributed by each author. Who is pulling the most weight?" />
                             </div>
+                            <div className="card-subtitle">Percentage of total commits contributed by each author. Who is pulling the most weight?</div>
                             <div className="chart-container" style={{ height: '280px' }}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
