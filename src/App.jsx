@@ -58,19 +58,24 @@ const Modal = ({ isOpen, onClose, title, children }) => {
     );
 };
 
-const LeaderboardModal = ({ isOpen, onClose, title, data, renderValue, icon: Icon, unit = '' }) => (
+const LeaderboardModal = ({ isOpen, onClose, title, data, renderValue, icon: Icon, unit = '', color }) => (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
         <div className="leaderboard-modal-content">
-            {data.map((item, index) => (
-                <div key={index} className="leaderboard-item">
-                    <span className="leaderboard-rank">{index + 1}.</span>
-                    <span className="leaderboard-name">{item.name}</span>
-                    <span className="leaderboard-value">
-                        {Icon && <Icon size={16} style={{ marginRight: '5px' }} />}
-                        {renderValue(item)} {unit}
-                    </span>
-                </div>
-            ))}
+            {data.map((item, index) => {
+                const rank = index + 1;
+                return (
+                    <div key={index} className={`leaderboard-item rank-${rank}`}>
+                        <div className="leaderboard-rank">
+                            {rank <= 3 ? <Trophy size={16} className={`medal medal-${rank}`} /> : `${rank}.`}
+                        </div>
+                        <span className="leaderboard-name">{item.name}</span>
+                        <span className="leaderboard-value" style={rank <= 3 ? { color: color || 'var(--primary)' } : {}}>
+                            {Icon && <Icon size={16} style={{ marginRight: '8px', opacity: 0.8 }} />}
+                            {renderValue(item)} {unit}
+                        </span>
+                    </div>
+                );
+            })}
         </div>
     </Modal>
 );
@@ -807,6 +812,7 @@ function App() {
                     renderValue={expandedCard.renderValue}
                     icon={expandedCard.icon}
                     unit={expandedCard.unit}
+                    color={expandedCard.color}
                 />
             )}
         </div>

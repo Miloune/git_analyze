@@ -645,23 +645,61 @@ button:hover {
 
 .leaderboard-modal-content .leaderboard-item {
   display: flex;
-  padding: 1rem 0;
-  border-bottom: 1px solid #30363d;
+  align-items: center;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background 0.2s;
+}
+
+.leaderboard-modal-content .leaderboard-item:hover {
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .leaderboard-rank {
-  width: 40px;
+  width: 50px;
   font-weight: 800;
   color: var(--text-muted);
+  display: flex;
+  justify-content: center;
+}
+
+.medal-1 {
+  color: #ffd700;
+  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.4));
+}
+
+.medal-2 {
+  color: #c0c0c0;
+  filter: drop-shadow(0 0 8px rgba(192, 192, 192, 0.4));
+}
+
+.medal-3 {
+  color: #cd7f32;
+  filter: drop-shadow(0 0 8px rgba(205, 127, 50, 0.4));
 }
 
 .leaderboard-name {
   flex: 1;
   font-weight: 500;
+  font-size: 1.1rem;
+}
+
+.rank-1 .leaderboard-name {
+  font-weight: 700;
+  color: white;
+}
+
+.rank-2 .leaderboard-name {
+  font-weight: 600;
+}
+
+.rank-3 .leaderboard-name {
+  font-weight: 600;
 }
 
 .leaderboard-value {
   font-weight: 700;
+  font-size: 1.1rem;
   display: flex;
   align-items: center;
 }
