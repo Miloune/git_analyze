@@ -73,64 +73,7 @@ const LeaderboardModal = ({ isOpen, onClose, title, data, renderValue, icon: Ico
     </Modal>
 );
 
-const MergeDialog = ({ isOpen, onClose, author, allAuthors, onMerge, onRemoveAlias }) => {
-    const [selectedCanonical, setSelectedCanonical] = useState(author?.name || '');
-
-    if (!isOpen || !author) return null;
-
-    const handleMerge = () => {
-        if (selectedCanonical && selectedCanonical !== author.name) {
-            onMerge(author.name, selectedCanonical);
-        }
-        onClose();
-    };
-
-    return (
-        <Modal isOpen={isOpen} onClose={onClose} title={`Manage Aliases for ${author.name}`}>
-            <div className="merge-dialog-content">
-                <p>This author name ({author.name}) is currently treated as a distinct entity.</p>
-                {author.aliases && author.aliases.length > 0 && (
-                    <div className="aliases-section">
-                        <h3>Known Aliases:</h3>
-                        <ul>
-                            {author.aliases.map(alias => (
-                                <li key={alias}>
-                                    {alias}
-                                    <button onClick={() => onRemoveAlias(alias)} className="remove-alias-btn">
-                                        <Trash2 size={14} /> Remove
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-                <p>To merge this author into another existing author, select the canonical name:</p>
-                <select
-                    value={selectedCanonical}
-                    onChange={(e) => setSelectedCanonical(e.target.value)}
-                    className="glass-select"
-                >
-                    <option value="">Select a canonical name</option>
-                    {allAuthors
-                        .filter(a => a.name !== author.name)
-                        .map(a => (
-                            <option key={a.name} value={a.name}>
-                                {a.name}
-                            </option>
-                        ))}
-                </select>
-                <div className="merge-dialog-actions">
-                    <button onClick={handleMerge} disabled={!selectedCanonical || selectedCanonical === author.name}>
-                        Merge into Selected
-                    </button>
-                    <button onClick={onClose} className="secondary-btn">Cancel</button>
-                </div>
-            </div>
-        </Modal>
-    );
-};
-
-const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color, unit = '', onExpand, onMerge, topLimit = 5 }) => {
+const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color, unit = '', onExpand, topLimit = 5 }) => {
     const topData = data.slice(0, topLimit);
     return (
         <div className="glass card clickable-card" onClick={onExpand}>
@@ -145,16 +88,98 @@ const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color,
                     <div className="author-name">{author.name}</div>
                     <div className="stat-value" style={{ color }}>
                         {renderValue(author)} {unit}
-                        <button
-                            className="inline-merge-btn"
-                            onClick={(e) => { e.stopPropagation(); onMerge(author); }}
-                            title="Manage identity"
-                        >
-                            <GitMerge size={12} />
-                        </button>
                     </div>
                 </div>
             ))}
+        </div>
+    );
+};
+
+const IdentityView = ({ authors, aliasMap, onMerge, onRemoveAlias }) => {
+    const [selectedSource, setSelectedSource] = useState('');
+    const [selectedTarget, setSelectedTarget] = useState('');
+
+    const handleMerge = () => {
+        if (selectedSource && selectedTarget && selectedSource !== selectedTarget) {
+            onMerge(selectedSource, selectedTarget);
+            setSelectedSource('');
+            setSelectedTarget('');
+        }
+    };
+
+    return (
+        <div className="identity-view animate-fade-in">
+            <div className="card glass" style={{ marginBottom: '2rem' }}>
+                <div className="card-header">
+                    <GitMerge size={20} color="var(--primary)" />
+                    <h2>Merge Identities</h2>
+                </div>
+                <div className="merge-form">
+                    <div className="form-group">
+                        <label>Source Author (to be merged)</label>
+                        <select
+                            value={selectedSource}
+                            onChange={e => setSelectedSource(e.target.value)}
+                            className="glass-select"
+                        >
+                            <option value="">Select source...</option>
+                            {authors.map(a => (
+                                <option key={a.name} value={a.name}>{a.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="form-icon">➜</div>
+                    <div className="form-group">
+                        <label>Target Author (canonical name)</label>
+                        <select
+                            value={selectedTarget}
+                            onChange={e => setSelectedTarget(e.target.value)}
+                            className="glass-select"
+                        >
+                            <option value="">Select target...</option>
+                            {authors.filter(a => a.name !== selectedSource).map(a => (
+                                <option key={a.name} value={a.name}>{a.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <button
+                        onClick={handleMerge}
+                        disabled={!selectedSource || !selectedTarget}
+                        style={{ marginTop: 'auto' }}
+                    >
+                        Merge Authors
+                    </button>
+                </div>
+            </div>
+
+            <div className="grid">
+                <div className="glass card">
+                    <div className="card-header">
+                        <Users size={18} color="var(--primary)" />
+                        <h3>Active Identities</h3>
+                    </div>
+                    <div className="identity-list">
+                        {authors.map(author => (
+                            <div key={author.name} className="identity-card">
+                                <div className="identity-main">
+                                    <div className="author-name">{author.name}</div>
+                                    <div className="badge">{author.aliases.length + 1} names</div>
+                                </div>
+                                {author.aliases.length > 0 && (
+                                    <div className="alias-pills">
+                                        {author.aliases.map(alias => (
+                                            <div key={alias} className="alias-pill">
+                                                {alias}
+                                                <button onClick={() => onRemoveAlias(alias)}>&times;</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
         </div>
     );
 };
@@ -166,16 +191,28 @@ function App() {
     const [logs, setLogs] = useState([]);
     const [error, setError] = useState('');
     const [timeFilter, setTimeFilter] = useState('all');
-    const [aliasMap, setAliasMap] = useState({}); // { alias: canonicalName }
-    const [expandedCard, setExpandedCard] = useState(null); // { title: string, data: array, renderValue: fn }
-    const [mergingAuthor, setMergingAuthor] = useState(null);
+    const [aliasMap, setAliasMap] = useState({});
+    const [expandedCard, setExpandedCard] = useState(null);
+    const [view, setView] = useState('dashboard'); // 'dashboard' | 'identities'
 
-    const getCanonicalName = (name) => aliasMap[name] || name;
+    const getCanonicalName = (name) => {
+        let visited = new Set();
+        let current = name;
+        while (aliasMap[current] && !visited.has(current)) {
+            visited.add(current);
+            current = aliasMap[current];
+        }
+        return current;
+    };
 
     const mergeAuthors = (alias, canonical) => {
         if (alias === canonical) return;
+        // Check for recursive loops
+        if (getCanonicalName(canonical) === alias) {
+            alert("Cannot merge: this would create a circular reference.");
+            return;
+        }
         setAliasMap(prev => ({ ...prev, [alias]: canonical }));
-        setMergingAuthor(null);
     };
 
     const removeAlias = (alias) => {
@@ -242,7 +279,6 @@ function App() {
         const authors = {};
         const projects = {};
         const timeline = {};
-        const fileStats = {};
         const hourStats = Array(24).fill(0);
         const dayStats = {};
 
@@ -343,19 +379,29 @@ function App() {
             topDay: { date: topDay?.[0], count: topDay?.[1] },
             topHour
         };
-    }, [filteredStats]);
-
-    const topLimit = 5;
+    }, [filteredStats, aliasMap]);
 
     return (
         <div className="container">
             <header className="hero animate-fade-in">
                 <h1 className="title">Git Analytics Hub</h1>
-                <p style={{ color: 'var(--text-muted)', fontSize: '1.2rem', marginBottom: '2rem' }}>
-                    Real-time workspace analysis for your team's annual review.
-                </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
+                    <div className="nav-bar glass">
+                        <button
+                            className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`}
+                            onClick={() => setView('dashboard')}
+                        >
+                            <Activity size={18} /> Dashboard
+                        </button>
+                        <button
+                            className={`nav-btn ${view === 'identities' ? 'active' : ''}`}
+                            onClick={() => setView('identities')}
+                        >
+                            <Users size={18} /> Identities
+                        </button>
+                    </div>
+
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                         <input
                             type="text"
@@ -400,7 +446,7 @@ function App() {
                 </div>
             </header>
 
-            {processedStats && (
+            {processedStats && view === 'dashboard' && (
                 <div className="animate-fade-in">
                     <div className="stats-grid-hero">
                         <div className="glass card stat-hero">
@@ -438,8 +484,7 @@ function App() {
                             data={[...processedStats.authors].sort((a, b) => b.commits - a.commits)}
                             renderValue={a => a.commits}
                             unit="logs"
-                            onExpand={() => setExpandedCard({ title: "The Committer", data: [...processedStats.authors].sort((a, b) => b.commits - a.commits), renderValue: a => a.commits, icon: Trophy })}
-                            onMerge={setMergingAuthor}
+                            onExpand={() => setExpandedCard({ title: "The Committer", data: [...processedStats.authors].sort((a, b) => b.commits - a.commits), renderValue: a => a.commits, icon: Trophy, unit: "logs" })}
                         />
                         <LeaderboardCard
                             title="The Builder"
@@ -449,7 +494,6 @@ function App() {
                             data={[...processedStats.authors].sort((a, b) => b.added - a.added)}
                             renderValue={a => `+${a.added.toLocaleString()}`}
                             onExpand={() => setExpandedCard({ title: "The Builder", data: [...processedStats.authors].sort((a, b) => b.added - a.added), renderValue: a => `+${a.added.toLocaleString()}`, icon: Zap })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Destroyer"
@@ -459,7 +503,6 @@ function App() {
                             data={[...processedStats.authors].sort((a, b) => b.deleted - a.deleted)}
                             renderValue={a => `-${a.deleted.toLocaleString()}`}
                             onExpand={() => setExpandedCard({ title: "The Destroyer", data: [...processedStats.authors].sort((a, b) => b.deleted - a.deleted), renderValue: a => `-${a.deleted.toLocaleString()}`, icon: Trash2 })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Producer"
@@ -469,7 +512,6 @@ function App() {
                             data={[...processedStats.authors].sort((a, b) => b.netChange - a.netChange)}
                             renderValue={a => (a.netChange >= 0 ? '+' : '') + a.netChange.toLocaleString()}
                             onExpand={() => setExpandedCard({ title: "The Producer", data: [...processedStats.authors].sort((a, b) => b.netChange - a.netChange), renderValue: a => (a.netChange >= 0 ? '+' : '') + a.netChange.toLocaleString(), icon: Flame })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Consistent"
@@ -480,7 +522,6 @@ function App() {
                             renderValue={a => a.streak}
                             unit="days"
                             onExpand={() => setExpandedCard({ title: "The Consistent", data: [...processedStats.authors].sort((a, b) => b.streak - a.streak), renderValue: a => a.streak, icon: Activity, unit: "days" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Night Owl"
@@ -491,7 +532,6 @@ function App() {
                             renderValue={a => a.nightCommits}
                             unit="logs"
                             onExpand={() => setExpandedCard({ title: "The Night Owl", data: [...processedStats.authors].sort((a, b) => b.nightCommits - a.nightCommits), renderValue: a => a.nightCommits, icon: Moon, unit: "logs" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Early Bird"
@@ -502,7 +542,6 @@ function App() {
                             renderValue={a => a.earlyCommits}
                             unit="logs"
                             onExpand={() => setExpandedCard({ title: "The Early Bird", data: [...processedStats.authors].sort((a, b) => b.earlyCommits - a.earlyCommits), renderValue: a => a.earlyCommits, icon: Sun, unit: "logs" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="Weekend Warrior"
@@ -513,7 +552,6 @@ function App() {
                             renderValue={a => a.weekendCommits}
                             unit="logs"
                             onExpand={() => setExpandedCard({ title: "Weekend Warrior", data: [...processedStats.authors].sort((a, b) => b.weekendCommits - a.weekendCommits), renderValue: a => a.weekendCommits, icon: Calendar, unit: "logs" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Merger"
@@ -524,7 +562,6 @@ function App() {
                             renderValue={a => a.merges}
                             unit="merges"
                             onExpand={() => setExpandedCard({ title: "The Merger", data: [...processedStats.authors].sort((a, b) => b.merges - a.merges), renderValue: a => a.merges, icon: GitMerge, unit: "merges" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Bug Hunter"
@@ -535,7 +572,6 @@ function App() {
                             renderValue={a => a.fixes}
                             unit="fixes"
                             onExpand={() => setExpandedCard({ title: "The Bug Hunter", data: [...processedStats.authors].sort((a, b) => b.fixes - a.fixes), renderValue: a => a.fixes, icon: Search, unit: "fixes" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Multi-Tasker"
@@ -546,7 +582,6 @@ function App() {
                             renderValue={a => a.projectCount}
                             unit="proj."
                             onExpand={() => setExpandedCard({ title: "The Multi-Tasker", data: [...processedStats.authors].sort((a, b) => b.projectCount - a.projectCount), renderValue: a => a.projectCount, icon: Layers, unit: "proj." })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Tourist"
@@ -557,7 +592,6 @@ function App() {
                             renderValue={a => a.commits}
                             unit="logs"
                             onExpand={() => setExpandedCard({ title: "The Tourist", data: [...processedStats.authors].sort((a, b) => a.commits - b.commits), renderValue: a => a.commits, icon: Coffee, unit: "logs" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Minimalist"
@@ -567,7 +601,6 @@ function App() {
                             data={[...processedStats.authors].sort((a, b) => a.added - b.added)}
                             renderValue={a => `+${a.added}`}
                             onExpand={() => setExpandedCard({ title: "The Minimalist", data: [...processedStats.authors].sort((a, b) => a.added - b.added), renderValue: a => `+${a.added}`, icon: Zap })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Hoarder"
@@ -577,7 +610,6 @@ function App() {
                             data={[...processedStats.authors].sort((a, b) => a.deleted - b.deleted)}
                             renderValue={a => `-${a.deleted}`}
                             onExpand={() => setExpandedCard({ title: "The Hoarder", data: [...processedStats.authors].sort((a, b) => a.deleted - b.deleted), renderValue: a => `-${a.deleted}`, icon: Trash2 })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Philosopher"
@@ -588,7 +620,6 @@ function App() {
                             renderValue={a => a.avgMsgLength}
                             unit="chars"
                             onExpand={() => setExpandedCard({ title: "The Philosopher", data: [...processedStats.authors].sort((a, b) => b.avgMsgLength - a.avgMsgLength), renderValue: a => a.avgMsgLength, icon: MessageSquare, unit: "chars" })}
-                            onMerge={setMergingAuthor}
                         />
                         <LeaderboardCard
                             title="The Concise"
@@ -599,7 +630,6 @@ function App() {
                             renderValue={a => a.avgMsgLength}
                             unit="chars"
                             onExpand={() => setExpandedCard({ title: "The Concise", data: [...processedStats.authors].sort((a, b) => a.avgMsgLength - b.avgMsgLength), renderValue: a => a.avgMsgLength, icon: Search, unit: "chars" })}
-                            onMerge={setMergingAuthor}
                         />
                     </div>
 
@@ -669,6 +699,15 @@ function App() {
                 </div>
             )}
 
+            {processedStats && view === 'identities' && (
+                <IdentityView
+                    authors={processedStats.authors}
+                    aliasMap={aliasMap}
+                    onMerge={mergeAuthors}
+                    onRemoveAlias={removeAlias}
+                />
+            )}
+
             {expandedCard && (
                 <LeaderboardModal
                     isOpen={!!expandedCard}
@@ -678,17 +717,6 @@ function App() {
                     renderValue={expandedCard.renderValue}
                     icon={expandedCard.icon}
                     unit={expandedCard.unit}
-                />
-            )}
-
-            {mergingAuthor && (
-                <MergeDialog
-                    isOpen={!!mergingAuthor}
-                    onClose={() => setMergingAuthor(null)}
-                    author={mergingAuthor}
-                    allAuthors={processedStats.authors}
-                    onMerge={mergeAuthors}
-                    onRemoveAlias={removeAlias}
                 />
             )}
         </div>
