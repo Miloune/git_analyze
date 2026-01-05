@@ -11,41 +11,51 @@ app.use(express.json());
 
 const PORT = 3001;
 
-app.post('/api/analyze', async (req, res) => {
-    const { workspacePath } = req.body;
+app.get('/api/analyze-stream', async (req, res) => {
+    const workspacePath = req.query.path;
 
     if (!workspacePath || !fs.existsSync(workspacePath)) {
         return res.status(400).json({ error: 'Invalid workspace path' });
     }
 
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    const sendLog = (message, status = 'info') => {
+        res.write(`data: ${JSON.stringify({ type: 'log', message, status })}\n\n`);
+    };
+
     try {
-        // Find all .git directories
-        // We search for directories that contain a .git folder
+        sendLog(`🚀 Scanning workspace: ${workspacePath}...`);
+
         const gitDirs = await fg(['**/.git'], {
             cwd: workspacePath,
             onlyDirectories: true,
-            deep: 5, // Limit depth for performance
-            ignore: ['**/node_modules/**', '**/bower_components/**'],
+            deep: 5,
+            ignore: ['**/node_modules/**', '**/bower_components/**', '**/dist/**', '**/.next/**', '**/build/**'],
         });
 
         const projectPaths = gitDirs.map(dir => path.join(workspacePath, path.dirname(dir)));
+        sendLog(`📂 Found ${projectPaths.length} Git repositories.`);
 
         const allStats = [];
 
-        for (const projectPath of projectPaths) {
+        for (let i = 0; i < projectPaths.length; i++) {
+            const projectPath = projectPaths[i];
+            const projectName = path.basename(projectPath);
+
+            sendLog(`🔍 [${i + 1}/${projectPaths.length}] Analyzing ${projectName}...`);
+
             const git = simpleGit(projectPath);
             const isRepo = await git.checkIsRepo();
 
             if (isRepo) {
-                const projectName = path.basename(projectPath);
-                // Get all authors and their stats
-                // --numstat gives added/deleted lines
-                // %aN is author name
                 const log = await git.raw([
                     'log',
                     '--all',
                     '--numstat',
-                    '--pretty=format:COMMIT|%aN|%aE|%at'
+                    '--pretty=format:COMMIT|%aN|%aE|%at|%s|%P'
                 ]);
 
                 const commits = parseGitLog(log, projectName);
@@ -53,10 +63,13 @@ app.post('/api/analyze', async (req, res) => {
             }
         }
 
-        res.json({ stats: allStats });
+        sendLog(`✅ Analysis complete! Processing ${allStats.length} commits...`, 'success');
+        res.write(`data: ${JSON.stringify({ type: 'done', stats: allStats })}\n\n`);
+        res.end();
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: error.message });
+        res.write(`data: ${JSON.stringify({ type: 'error', error: error.message })}\n\n`);
+        res.end();
     }
 });
 
@@ -68,11 +81,15 @@ function parseGitLog(log, projectName) {
     for (const line of lines) {
         if (line.startsWith('COMMIT|')) {
             const parts = line.split('|');
+            const parents = (parts[5] || '').split(' ').filter(p => p.length > 0);
+
             currentCommit = {
                 project: projectName,
                 author: parts[1],
                 email: parts[2],
                 timestamp: parseInt(parts[3]) * 1000,
+                message: parts[4],
+                isMerge: parents.length > 1,
                 added: 0,
                 deleted: 0
             };
