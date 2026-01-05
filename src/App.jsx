@@ -34,7 +34,7 @@ import {
     Line,
     CartesianGrid
 } from 'recharts';
-import { format, getHours, getDay } from 'date-fns';
+import { format, getHours, getDay, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth } from 'date-fns';
 
 const MetricTooltip = ({ text }) => (
     <div className="tooltip-container">
@@ -340,9 +340,27 @@ function App() {
 
         const authors = {};
         const projects = {};
-        const timeline = {};
+        const timelineMap = {};
         const hourStats = Array(24).fill(0);
         const dayStats = {};
+
+        // Pre-populate timeline for specific year filters
+        if (timeFilter !== 'all') {
+            let targetYear;
+            const now = new Date();
+            if (timeFilter === 'this_year') targetYear = now.getFullYear();
+            else if (timeFilter === 'last_year') targetYear = now.getFullYear() - 1;
+            else targetYear = parseInt(timeFilter);
+
+            if (!isNaN(targetYear)) {
+                const yearStart = new Date(targetYear, 0, 1);
+                const yearEnd = new Date(targetYear, 11, 1);
+                eachMonthOfInterval({ start: yearStart, end: yearEnd }).forEach(monthDate => {
+                    const monthKey = format(monthDate, 'MMM yyyy');
+                    timelineMap[monthKey] = { month: monthKey, commits: 0, sortKey: monthDate.getTime() };
+                });
+            }
+        }
 
         let longestMsg = { length: 0, text: '', author: '' };
         let shortestMsg = { length: Infinity, text: '', author: '' };
@@ -388,8 +406,10 @@ function App() {
 
             hourStats[hour]++;
             dayStats[dayKey] = (dayStats[dayKey] || 0) + 1;
-            if (!timeline[monthKey]) timeline[monthKey] = { month: monthKey, commits: 0 };
-            timeline[monthKey].commits++;
+            if (!timelineMap[monthKey]) {
+                timelineMap[monthKey] = { month: monthKey, commits: 0, sortKey: startOfMonth(date).getTime() };
+            }
+            timelineMap[monthKey].commits++;
 
             if (msg.length > longestMsg.length) longestMsg = { length: msg.length, text: msg, author: canonicalName };
             if (msg.length > 0 && msg.length < shortestMsg.length) shortestMsg = { length: msg.length, text: msg, author: canonicalName };
@@ -431,11 +451,14 @@ function App() {
         const topDay = Object.entries(dayStats).sort((a, b) => b[1] - a[1])[0];
         const topHour = hourStats.indexOf(Math.max(...hourStats));
 
+        const timeline = Object.values(timelineMap)
+            .sort((a, b) => a.sortKey - b.sortKey);
+
         return {
             authors: authorList,
             allAuthors,
             projects: Object.values(projects).sort((a, b) => b.commits - a.commits).slice(0, 5),
-            timeline: Object.values(timeline).reverse(),
+            timeline,
             totalCommits: filteredStats.length,
             totalAdded: authorList.reduce((acc, a) => acc + a.added, 0),
             totalDeleted: authorList.reduce((acc, a) => acc + a.deleted, 0),
