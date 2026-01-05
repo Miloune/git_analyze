@@ -26,7 +26,18 @@ import {
     EyeOff,
     Swords,
     RefreshCw,
-    Camera
+    Camera,
+    ChevronRight,
+    ChevronDown,
+    Check,
+    Save,
+    X,
+    Sunrise,
+    ArrowUp,
+    Wrench,
+    RotateCcw,
+    Minimize2,
+    Code
 } from 'lucide-react';
 import {
     BarChart,
@@ -287,6 +298,16 @@ const BATTLE_METRICS = [
     { key: 'activeDays', label: 'Active Days', icon: Calendar },
     { key: 'merges', label: 'Merges', icon: GitMerge },
     { key: 'fixes', label: 'Bug Fixes', icon: Terminal },
+    { key: 'streak', label: 'Best Streak', icon: Flame },
+    { key: 'maxCommitsInADay', label: 'Daily Record', icon: ArrowUp },
+    { key: 'projectCount', label: 'Projects', icon: Layers },
+    { key: 'nightCommits', label: 'Night Owl', icon: Moon },
+    { key: 'earlyCommits', label: 'Early Bird', icon: Sunrise },
+    { key: 'weekendCommits', label: 'Weekend Power', icon: Coffee },
+    { key: 'wipCommits', label: 'WIP Warrior', icon: Wrench },
+    { key: 'revertCommits', label: 'Revert King', icon: RotateCcw },
+    { key: 'microCommits', label: 'Micro Manager', icon: Minimize2 },
+    { key: 'netChange', label: 'Net Expansion', icon: Code },
     { key: 'avgMsgLength', label: 'Msg Length', icon: MessageSquare }
 ];
 
@@ -342,48 +363,48 @@ const BattleArena = ({ authors, avatarMap }) => {
             </div>
 
             <div className="battle-arena">
-                <div className="battle-vs">VS</div>
-
                 <div className={`glass card battle-card ${winner === fighter1.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
-                    {winner === fighter1.name && <div className="battle-winner-badge">Champion</div>}
-
-                    <div className="battle-avatar-container">
+                    <div className="battle-bg">
                         {avatarMap[fighter1.name] ? (
-                            <img src={avatarMap[fighter1.name]} alt={fighter1.name} className="battle-pfp" />
+                            <img src={avatarMap[fighter1.name]} alt={fighter1.name} className="battle-pfp-full" />
                         ) : (
-                            <div className="pfp-placeholder">
-                                <Users size={48} />
+                            <div className="battle-pfp-full" style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <Users size={120} style={{ opacity: 0.2 }} />
                             </div>
                         )}
                     </div>
-
+                    {winner === fighter1.name && <div className="battle-winner-badge">Champion</div>}
                     <div className="battle-author-name">{fighter1.name}</div>
-                    <div className="battle-stat-circle">
+                </div>
+
+                <div className="battle-pillar">
+                    <div className={`battle-stat-box ${winner === fighter1.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
                         <div className="battle-stat-val">{(fighter1[metric.key] || 0).toLocaleString()}</div>
                         <div className="battle-stat-label">{metric.label}</div>
-                        <metric.icon size={24} style={{ position: 'absolute', bottom: '15px', opacity: 0.1 }} />
+                        <metric.icon size={22} color={winner === fighter1.name ? 'var(--secondary)' : 'var(--primary)'} style={{ marginTop: '0.2rem' }} />
+                    </div>
+
+                    <div className="battle-vs">VS</div>
+
+                    <div className={`battle-stat-box ${winner === fighter2.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
+                        <div className="battle-stat-val">{(fighter2[metric.key] || 0).toLocaleString()}</div>
+                        <div className="battle-stat-label">{metric.label}</div>
+                        <metric.icon size={22} color={winner === fighter2.name ? 'var(--secondary)' : 'var(--primary)'} style={{ marginTop: '0.2rem' }} />
                     </div>
                 </div>
 
                 <div className={`glass card battle-card ${winner === fighter2.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
-                    {winner === fighter2.name && <div className="battle-winner-badge">Champion</div>}
-
-                    <div className="battle-avatar-container">
+                    <div className="battle-bg">
                         {avatarMap[fighter2.name] ? (
-                            <img src={avatarMap[fighter2.name]} alt={fighter2.name} className="battle-pfp" />
+                            <img src={avatarMap[fighter2.name]} alt={fighter2.name} className="battle-pfp-full" />
                         ) : (
-                            <div className="pfp-placeholder">
-                                <Users size={48} />
+                            <div className="battle-pfp-full" style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <Users size={120} style={{ opacity: 0.2 }} />
                             </div>
                         )}
                     </div>
-
+                    {winner === fighter2.name && <div className="battle-winner-badge">Champion</div>}
                     <div className="battle-author-name">{fighter2.name}</div>
-                    <div className="battle-stat-circle">
-                        <div className="battle-stat-val">{(fighter2[metric.key] || 0).toLocaleString()}</div>
-                        <div className="battle-stat-label">{metric.label}</div>
-                        <metric.icon size={24} style={{ position: 'absolute', bottom: '15px', opacity: 0.1 }} />
-                    </div>
                 </div>
             </div>
 
