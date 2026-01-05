@@ -11,37 +11,46 @@ app.use(express.json());
 
 const PORT = 3001;
 const ALIASES_FILE = path.join(process.cwd(), 'aliases.json');
+const HIDDEN_FILE = path.join(process.cwd(), 'hidden.json');
 
-// Helper to read aliases
-const readAliases = () => {
-    if (fs.existsSync(ALIASES_FILE)) {
+// Helper to read JSON files safely
+const readJson = (file) => {
+    if (fs.existsSync(file)) {
         try {
-            const data = fs.readFileSync(ALIASES_FILE, 'utf8');
+            const data = fs.readFileSync(file, 'utf8');
             return JSON.parse(data);
         } catch (e) {
-            console.error('Error reading aliases file:', e);
-            return {};
+            console.error(`Error reading file ${file}:`, e);
+            return null;
         }
     }
-    return {};
+    return null;
 };
 
-// Helper to save aliases
-const saveAliases = (aliases) => {
+// Helper to save JSON files
+const saveJson = (file, data) => {
     try {
-        fs.writeFileSync(ALIASES_FILE, JSON.stringify(aliases, null, 2), 'utf8');
+        fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
     } catch (e) {
-        console.error('Error saving aliases file:', e);
+        console.error(`Error saving file ${file}:`, e);
     }
 };
 
 app.get('/api/aliases', (req, res) => {
-    res.json(readAliases());
+    res.json(readJson(ALIASES_FILE) || {});
 });
 
 app.post('/api/aliases', (req, res) => {
-    const aliases = req.body;
-    saveAliases(aliases);
+    saveJson(ALIASES_FILE, req.body);
+    res.json({ success: true });
+});
+
+app.get('/api/hidden-authors', (req, res) => {
+    res.json(readJson(HIDDEN_FILE) || []);
+});
+
+app.post('/api/hidden-authors', (req, res) => {
+    saveJson(HIDDEN_FILE, req.body);
     res.json({ success: true });
 });
 

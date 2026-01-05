@@ -449,21 +449,7 @@ button:hover {
 .identity-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1rem;
-}
-
-.identity-card {
-  padding: 1rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-}
-
-.identity-main {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
+  gap: 1.25rem;
 }
 
 .alias-pills {
@@ -475,14 +461,20 @@ button:hover {
 .alias-pill {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 2px 8px;
-  padding-right: 4px;
-  border-radius: 4px;
-  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.alias-pill:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: white;
 }
 
 .alias-pill button {
@@ -490,16 +482,98 @@ button:hover {
   border: none;
   color: var(--text-muted);
   font-size: 1.1rem;
-  padding: 0 4px;
+  padding: 0;
   line-height: 1;
   cursor: pointer;
+  display: flex;
+  align-items: center;
 }
 
 .alias-pill button:hover {
+  color: #f87171;
+}
+
+.identity-card {
+  padding: 1.25rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.identity-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.identity-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+  gap: 1rem;
+}
+
+.author-info-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.author-name {
+  font-weight: 600;
+  font-size: 1.1rem;
+  word-break: break-all;
+  color: white;
+}
+
+.hide-toggle-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  line-height: 0;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hide-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: scale(1.05);
+}
+
+.hide-toggle-btn.is-hidden {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
   color: #ef4444;
 }
 
-/* Modal & Merging Styles */
+.hide-toggle-btn {
+  color: #60a5fa;
+}
+
+.hide-toggle-btn svg {
+  stroke-width: 2.5px;
+}
+
+.hidden-identity {
+  opacity: 0.5;
+}
+
+.hidden-identity .author-name {
+  text-decoration: line-through;
+}
+
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -590,74 +664,6 @@ button:hover {
   font-weight: 700;
   display: flex;
   align-items: center;
-}
-
-.inline-merge-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 4px;
-  margin-left: 8px;
-  opacity: 0;
-  transition: opacity 0.2s, color 0.2s;
-}
-
-.leaderboard-item:hover .inline-merge-btn {
-  opacity: 1;
-}
-
-.inline-merge-btn:hover {
-  color: var(--primary);
-}
-
-.merge-dialog-content p {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-}
-
-.aliases-section {
-  background: rgba(255, 255, 255, 0.03);
-  padding: 1rem;
-  border-radius: 8px;
-  margin-bottom: 1.5rem;
-}
-
-.aliases-section h3 {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 0.75rem;
-}
-
-.aliases-section ul {
-  list-style: none;
-  padding: 0;
-}
-
-.aliases-section li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
-  font-size: 0.9rem;
-}
-
-.remove-alias-btn {
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  cursor: pointer;
-}
-
-.merge-dialog-actions {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1.5rem;
 }
 
 .secondary-btn {

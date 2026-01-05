@@ -19,7 +19,9 @@ import {
     GitMerge,
     Search,
     MessageSquare,
-    Clock
+    Clock,
+    Eye,
+    EyeOff
 } from 'lucide-react';
 import {
     BarChart,
@@ -95,7 +97,35 @@ const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color,
     );
 };
 
-const IdentityView = ({ authors, aliasMap, onMerge, onRemoveAlias }) => {
+const AuthorCard = ({ author, isHidden, onToggleHide, onRemoveAlias }) => (
+    <div className={`identity-card ${isHidden ? 'hidden-identity' : ''}`}>
+        <div className="identity-main">
+            <div className="author-info-main">
+                <div className="author-name">{author.name}</div>
+                <div className="badge">{author.aliases.length + 1} names</div>
+            </div>
+            <button
+                className={`hide-toggle-btn ${isHidden ? 'is-hidden' : ''}`}
+                onClick={() => onToggleHide(author.name)}
+                title={isHidden ? 'Show in stats' : 'Hide from stats'}
+            >
+                {isHidden ? <EyeOff size={22} /> : <Eye size={22} />}
+            </button>
+        </div>
+        {author.aliases.length > 0 && (
+            <div className="alias-pills">
+                {author.aliases.map(alias => (
+                    <div key={alias} className="alias-pill">
+                        {alias}
+                        <button onClick={() => onRemoveAlias(alias)}>&times;</button>
+                    </div>
+                ))}
+            </div>
+        )}
+    </div>
+);
+
+const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias, onToggleHide }) => {
     const [selectedSource, setSelectedSource] = useState('');
     const [selectedTarget, setSelectedTarget] = useState('');
 
@@ -160,22 +190,13 @@ const IdentityView = ({ authors, aliasMap, onMerge, onRemoveAlias }) => {
                     </div>
                     <div className="identity-list">
                         {authors.map(author => (
-                            <div key={author.name} className="identity-card">
-                                <div className="identity-main">
-                                    <div className="author-name">{author.name}</div>
-                                    <div className="badge">{author.aliases.length + 1} names</div>
-                                </div>
-                                {author.aliases.length > 0 && (
-                                    <div className="alias-pills">
-                                        {author.aliases.map(alias => (
-                                            <div key={alias} className="alias-pill">
-                                                {alias}
-                                                <button onClick={() => onRemoveAlias(alias)}>&times;</button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                            <AuthorCard
+                                key={author.name}
+                                author={author}
+                                isHidden={hiddenAuthors.includes(author.name)}
+                                onToggleHide={onToggleHide}
+                                onRemoveAlias={onRemoveAlias}
+                            />
                         ))}
                     </div>
                 </div>
@@ -192,26 +213,41 @@ function App() {
     const [error, setError] = useState('');
     const [timeFilter, setTimeFilter] = useState('all');
     const [aliasMap, setAliasMap] = useState({});
+    const [hiddenAuthors, setHiddenAuthors] = useState([]);
     const [expandedCard, setExpandedCard] = useState(null);
     const [view, setView] = useState('dashboard'); // 'dashboard' | 'identities'
 
-    // Load aliases on mount
+    // Load aliases and hidden authors on mount
     useEffect(() => {
         fetch('http://localhost:3001/api/aliases')
             .then(res => res.json())
-            .then(data => setAliasMap(data))
+            .then(data => setAliasMap(data || {}))
             .catch(err => console.error('Failed to load aliases:', err));
+
+        fetch('http://localhost:3001/api/hidden-authors')
+            .then(res => res.json())
+            .then(data => setHiddenAuthors(data || []))
+            .catch(err => console.error('Failed to load hidden authors:', err));
     }, []);
 
     // Save aliases when they change
     useEffect(() => {
-        if (Object.keys(aliasMap).length === 0) return; // Skip initial empty save if no data
+        // We only save if there's something to save OR if it's the first empty state after load
         fetch('http://localhost:3001/api/aliases', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(aliasMap)
         }).catch(err => console.error('Failed to save aliases:', err));
     }, [aliasMap]);
+
+    // Save hidden authors when they change
+    useEffect(() => {
+        fetch('http://localhost:3001/api/hidden-authors', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(hiddenAuthors)
+        }).catch(err => console.error('Failed to save hidden authors:', err));
+    }, [hiddenAuthors]);
 
     const getCanonicalName = (name) => {
         let visited = new Set();
@@ -237,6 +273,14 @@ function App() {
         const newMap = { ...aliasMap };
         delete newMap[alias];
         setAliasMap(newMap);
+    };
+
+    const toggleHideAuthor = (name) => {
+        setHiddenAuthors(prev =>
+            prev.includes(name)
+                ? prev.filter(n => n !== name)
+                : [...prev, name]
+        );
     };
 
     const analyze = () => {
@@ -355,7 +399,7 @@ function App() {
             projects[s.project].added += s.added;
         });
 
-        const authorList = Object.values(authors).map(a => {
+        const allAuthors = Object.values(authors).map(a => {
             const sortedDates = Array.from(a.commitDates).sort();
             let maxStreak = 0;
             let currentStreak = 0;
@@ -382,11 +426,14 @@ function App() {
             };
         });
 
+        const authorList = allAuthors.filter(a => !hiddenAuthors.includes(a.name));
+
         const topDay = Object.entries(dayStats).sort((a, b) => b[1] - a[1])[0];
         const topHour = hourStats.indexOf(Math.max(...hourStats));
 
         return {
             authors: authorList,
+            allAuthors,
             projects: Object.values(projects).sort((a, b) => b.commits - a.commits).slice(0, 5),
             timeline: Object.values(timeline).reverse(),
             totalCommits: filteredStats.length,
@@ -719,10 +766,12 @@ function App() {
 
             {processedStats && view === 'identities' && (
                 <IdentityView
-                    authors={processedStats.authors}
+                    authors={processedStats.allAuthors}
                     aliasMap={aliasMap}
+                    hiddenAuthors={hiddenAuthors}
                     onMerge={mergeAuthors}
                     onRemoveAlias={removeAlias}
+                    onToggleHide={toggleHideAuthor}
                 />
             )}
 
