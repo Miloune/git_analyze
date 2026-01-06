@@ -356,6 +356,8 @@ const BattleArena = ({ authors, avatarMap }) => {
     const [strikeActive, setStrikeActive] = useState(false);
     const [strikePos, setStrikePos] = useState({ x: 0, y: 0 });
     const [isShaking, setIsShaking] = useState(false);
+    const [isGlitching, setIsGlitching] = useState(false);
+    const [isAscending, setIsAscending] = useState(false);
     const containerRef = useRef(null);
     const nameRef1 = useRef(null);
     const nameRef2 = useRef(null);
@@ -404,14 +406,21 @@ const BattleArena = ({ authors, avatarMap }) => {
                 setStrikePos({ x: lx, y: ly });
                 setStrikeActive(true);
 
-                // Screen shake chance (30%)
+                // Random Epic Effects
                 const shouldShake = Math.random() < 0.3;
+                const shouldGlitch = Math.random() < 0.2;
+                const shouldAscend = Math.random() < 0.15;
+
                 if (shouldShake) setIsShaking(true);
+                if (shouldGlitch) setIsGlitching(true);
+                if (shouldAscend) setIsAscending(true);
 
                 setTimeout(() => {
                     setStrikeActive(false);
                     setIsShaking(false);
-                }, 700);
+                    setIsGlitching(false);
+                    setIsAscending(false);
+                }, 1000);
 
                 // Multi-burst explosion ONLY for winner's glory
                 const scalarOptions = { scalar: 2, shapes: ['circle'], ticks: 40 };
@@ -439,7 +448,7 @@ const BattleArena = ({ authors, avatarMap }) => {
     if (!fighter1 || !fighter2 || !metric) return null;
 
     return (
-        <div ref={containerRef} className={`battle-container animate-fade-in ${isShaking ? 'effect-shake' : ''}`}>
+        <div ref={containerRef} className={`battle-container animate-fade-in ${isShaking ? 'effect-shake' : ''} ${isGlitching ? 'effect-glitch' : ''}`}>
             {strikeActive && (
                 <div className="lightning-bolt-container lightning-active">
                     <svg width="100%" height="100%" style={{ position: 'absolute' }}>
@@ -465,7 +474,7 @@ const BattleArena = ({ authors, avatarMap }) => {
             </div>
 
             <div className="battle-arena">
-                <div className={`glass card battle-card ${winner === fighter1.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
+                <div className={`glass card battle-card ${winner === fighter1.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''} ${winner === fighter1.name && isAscending ? 'effect-ascension' : ''}`}>
                     <div className="battle-bg">
                         <img
                             src={avatarMap[fighter1.name] || '/default-avatar.png'}
@@ -493,7 +502,7 @@ const BattleArena = ({ authors, avatarMap }) => {
                     </div>
                 </div>
 
-                <div className={`glass card battle-card ${winner === fighter2.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
+                <div className={`glass card battle-card ${winner === fighter2.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''} ${winner === fighter2.name && isAscending ? 'effect-ascension' : ''}`}>
                     <div className="battle-bg">
                         <img
                             src={avatarMap[fighter2.name] || '/default-avatar.png'}
