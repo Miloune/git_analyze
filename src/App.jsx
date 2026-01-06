@@ -325,6 +325,8 @@ const BattleArena = ({ authors, avatarMap }) => {
     const [metric, setMetric] = useState(null);
     const [winner, setWinner] = useState(null);
     const containerRef = useRef(null);
+    const nameRef1 = useRef(null);
+    const nameRef2 = useRef(null);
 
     const startBattle = () => {
         if (!authors || authors.length < 2) return;
@@ -351,11 +353,22 @@ const BattleArena = ({ authors, avatarMap }) => {
         else if (val2 > val1) setWinner(p2.name);
         else setWinner('draw');
 
-        confetti({
-            particleCount: 150,
-            spread: 70,
-            origin: { y: 0.6 }
-        });
+        // Confetti from winner's name
+        setTimeout(() => {
+            const winnerRef = val1 > val2 ? nameRef1.current : (val2 > val1 ? nameRef2.current : null);
+            if (winnerRef) {
+                const rect = winnerRef.getBoundingClientRect();
+                const x = (rect.left + rect.width / 2) / window.innerWidth;
+                const y = (rect.top + rect.height / 2) / window.innerHeight;
+
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { x, y },
+                    colors: val1 > val2 || val2 > val1 ? ['#bc8cff', '#ffffff', '#6272a4'] : undefined
+                });
+            }
+        }, 300); // Wait for animations
     };
 
     useEffect(() => {
@@ -394,7 +407,7 @@ const BattleArena = ({ authors, avatarMap }) => {
                         />
                     </div>
                     {winner === fighter1.name && <div className="battle-winner-badge">Champion</div>}
-                    <div className="battle-author-name">{fighter1.name}</div>
+                    <div ref={nameRef1} className="battle-author-name">{fighter1.name}</div>
                 </div>
 
                 <div className="battle-pillar">
@@ -422,7 +435,7 @@ const BattleArena = ({ authors, avatarMap }) => {
                         />
                     </div>
                     {winner === fighter2.name && <div className="battle-winner-badge">Champion</div>}
-                    <div className="battle-author-name">{fighter2.name}</div>
+                    <div ref={nameRef2} className="battle-author-name">{fighter2.name}</div>
                 </div>
             </div>
 
