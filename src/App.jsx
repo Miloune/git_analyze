@@ -133,7 +133,7 @@ const LeaderboardCard = ({ title, icon: Icon, data, renderValue, tooltip, color,
     );
 };
 
-const AuthorAvatar = ({ authorName, avatarUrl, onUpload }) => {
+const AuthorAvatar = ({ authorName, avatarUrl, onUpload, onDelete }) => {
     const fileInputRef = useRef(null);
 
     const handleFileChange = async (e) => {
@@ -158,61 +158,89 @@ const AuthorAvatar = ({ authorName, avatarUrl, onUpload }) => {
         }
     };
 
+    const handleDelete = async () => {
+        try {
+            const res = await fetch('http://localhost:3001/api/delete-avatar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ author: authorName })
+            });
+            const data = await res.json();
+            if (data.success) {
+                onDelete(authorName);
+            }
+        } catch (err) {
+            console.error('Delete failed:', err);
+        }
+    };
+
     return (
-        <div className="avatar-section">
-            {avatarUrl ? (
-                <img src={avatarUrl} alt={authorName} className="avatar-preview-small" />
-            ) : (
-                <div className="avatar-preview-small pfp-placeholder" style={{ fontSize: '10px' }}>NO PFP</div>
-            )}
-            <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                accept="image/*"
-                style={{ display: 'none' }}
+        <div className="author-avatar-container">
+            <img
+                src={avatarUrl || '/default-avatar.png'}
+                alt={authorName}
+                className="author-card-pfp"
             />
-            <button className="avatar-upload-btn" onClick={() => fileInputRef.current?.click()}>
-                <Camera size={14} /> Change Photo
-            </button>
+            <div className="avatar-controls-overlay">
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                />
+                <button className="avatar-mini-btn upload" onClick={() => fileInputRef.current?.click()} title="Change Photo">
+                    <Camera size={14} />
+                </button>
+                {avatarUrl && (
+                    <button className="avatar-mini-btn delete" onClick={handleDelete} title="Remove Photo">
+                        <Trash2 size={14} />
+                    </button>
+                )}
+            </div>
         </div>
     );
 };
 
-const AuthorCard = ({ author, isHidden, onToggleHide, onRemoveAlias, avatarUrl, onAvatarUpload }) => (
+const AuthorCard = ({ author, isHidden, onToggleHide, onRemoveAlias, avatarUrl, onAvatarUpload, onAvatarDelete }) => (
     <div className={`identity-card ${isHidden ? 'hidden-identity' : ''}`}>
-        <div className="identity-main">
+        <div className="identity-header">
+            <AuthorAvatar
+                authorName={author.name}
+                avatarUrl={avatarUrl}
+                onUpload={onAvatarUpload}
+                onDelete={onAvatarDelete}
+            />
             <div className="author-info-main">
                 <div className="author-name">{author.name}</div>
-                <div className="badge">{author.aliases.length + 1} names</div>
+                <div className="badge">{author.aliases.length + 1} identities</div>
             </div>
             <button
                 className={`hide-toggle-btn ${isHidden ? 'is-hidden' : ''}`}
                 onClick={() => onToggleHide(author.name)}
                 title={isHidden ? 'Show in stats' : 'Hide from stats'}
             >
-                {isHidden ? <EyeOff size={22} /> : <Eye size={22} />}
+                {isHidden ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
         </div>
-        <AuthorAvatar
-            authorName={author.name}
-            avatarUrl={avatarUrl}
-            onUpload={onAvatarUpload}
-        />
+
         {author.aliases.length > 0 && (
-            <div className="alias-pills">
-                {author.aliases.map(alias => (
-                    <div key={alias} className="alias-pill">
-                        {alias}
-                        <button onClick={() => onRemoveAlias(alias)}>&times;</button>
-                    </div>
-                ))}
+            <div className="alias-section">
+                <div className="alias-label">Linked Identities</div>
+                <div className="alias-pills">
+                    {author.aliases.map(alias => (
+                        <div key={alias} className="alias-pill">
+                            <span className="truncate-text" style={{ maxWidth: '150px' }}>{alias}</span>
+                            <button onClick={() => onRemoveAlias(alias)} title="Detach identity">&times;</button>
+                        </div>
+                    ))}
+                </div>
             </div>
         )}
     </div>
 );
 
-const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias, onToggleHide, avatarMap, onAvatarUpload }) => {
+const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias, onToggleHide, avatarMap, onAvatarUpload, onAvatarDelete }) => {
     const [selectedSource, setSelectedSource] = useState('');
     const [selectedTarget, setSelectedTarget] = useState('');
 
@@ -285,6 +313,7 @@ const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias
                                 onRemoveAlias={onRemoveAlias}
                                 avatarUrl={avatarMap[author.name]}
                                 onAvatarUpload={onAvatarUpload}
+                                onAvatarDelete={onAvatarDelete}
                             />
                         ))}
                     </div>
@@ -1855,6 +1884,11 @@ function App() {
                     onToggleHide={toggleHideAuthor}
                     avatarMap={avatarMap}
                     onAvatarUpload={(name, url) => setAvatarMap(prev => ({ ...prev, [name]: url }))}
+                    onAvatarDelete={(name) => setAvatarMap(prev => {
+                        const next = { ...prev };
+                        delete next[name];
+                        return next;
+                    })}
                 />
             )}
 

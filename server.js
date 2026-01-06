@@ -68,6 +68,19 @@ app.get('/api/avatars', (req, res) => {
     res.json(readJson(AVATARS_FILE) || {});
 });
 
+app.post('/api/delete-avatar', (req, res) => {
+    const { author } = req.body;
+    if (!author) {
+        return res.status(400).json({ error: 'Author name is required' });
+    }
+
+    const avatars = readJson(AVATARS_FILE) || {};
+    delete avatars[author];
+    saveJson(AVATARS_FILE, avatars);
+
+    res.json({ success: true });
+});
+
 app.post('/api/upload-avatar', (req, res) => {
     if (!req.files || !req.files.avatar) {
         return res.status(400).json({ error: 'No avatar uploaded' });
