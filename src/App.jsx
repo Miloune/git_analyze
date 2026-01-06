@@ -295,28 +295,28 @@ const IdentityView = ({ authors, aliasMap, hiddenAuthors, onMerge, onRemoveAlias
 };
 
 const BATTLE_METRICS = [
-    { key: 'commits', label: 'Commits', icon: GitCommit },
-    { key: 'added', label: 'Lines Added', icon: PlusCircle },
-    { key: 'deleted', label: 'Lines Deleted', icon: MinusCircle },
-    { key: 'impactScore', label: 'Impact Score', icon: Zap },
-    { key: 'activeDays', label: 'Active Days', icon: Calendar },
-    { key: 'merges', label: 'Merges', icon: GitMerge },
-    { key: 'fixes', label: 'Bug Fixes', icon: Terminal },
-    { key: 'streak', label: 'Best Streak', icon: Flame },
-    { key: 'maxCommitsInADay', label: 'Daily Record', icon: ArrowUp },
-    { key: 'projectCount', label: 'Projects', icon: Layers },
-    { key: 'nightCommits', label: 'Night Owl', icon: Moon },
-    { key: 'earlyCommits', label: 'Early Bird', icon: Sunrise },
-    { key: 'weekendCommits', label: 'Weekend Power', icon: Coffee },
-    { key: 'wipCommits', label: 'WIP Warrior', icon: Wrench },
-    { key: 'revertCommits', label: 'Revert King', icon: RotateCcw },
-    { key: 'microCommits', label: 'Micro Manager', icon: Minimize2 },
-    { key: 'netChange', label: 'Net Expansion', icon: Code },
-    { key: 'avgMsgLength', label: 'Msg Length', icon: MessageSquare },
-    { key: 'commitVelocity', label: 'Velocity', icon: TrendingUp },
-    { key: 'impactDensity', label: 'Impact Density', icon: Target },
-    { key: 'refactorRatio', label: 'Refactor %', icon: Recycle },
-    { key: 'totalNames', label: 'Names Used', icon: Fingerprint }
+    { key: 'commits', label: 'Commits', icon: GitCommit, description: "The raw power of productivity. Who's logging the most work?" },
+    { key: 'added', label: 'Lines Added', icon: PlusCircle, description: "The builders. Who's responsible for the codebase's growth?" },
+    { key: 'deleted', label: 'Lines Deleted', icon: MinusCircle, description: "The cleaners. Who's brave enough to delete old code?" },
+    { key: 'impactScore', label: 'Impact Score', icon: Zap, description: "The absolute measure of influence. Who's the real MVP?" },
+    { key: 'activeDays', label: 'Active Days', icon: Calendar, description: "The marathon runners. Who shows up every single day?" },
+    { key: 'merges', label: 'Merges', icon: GitMerge, description: "The bridge builders. Who's managing the integration flow?" },
+    { key: 'fixes', label: 'Bug Fixes', icon: Terminal, description: "The bug hunters. Who's cleaning up the mess and saving the day?" },
+    { key: 'streak', label: 'Best Streak', icon: Flame, description: "The unstoppable forces. Who hasn't missed a beat in days?" },
+    { key: 'maxCommitsInADay', label: 'Daily Record', icon: ArrowUp, description: "The peak performers. Who's had the most explosive single day?" },
+    { key: 'projectCount', label: 'Projects', icon: Layers, description: "The multi-taskers. Who's spreading their influence across the entire workspace?" },
+    { key: 'nightCommits', label: 'Night Owl', icon: Moon, description: "The warriors of the night. Who's coding while the world sleeps?" },
+    { key: 'earlyCommits', label: 'Early Bird', icon: Sunrise, description: "The sunrise developers. Who's crushing tasks before breakfast?" },
+    { key: 'weekendCommits', label: 'Weekend Power', icon: Coffee, description: "The dedicated few. Who's pushing code while everyone else is resting?" },
+    { key: 'wipCommits', label: 'WIP Warrior', icon: Wrench, description: "The iterative thinkers. Who's committing their progress at every step?" },
+    { key: 'revertCommits', label: 'Revert King', icon: RotateCcw, description: "The course correctors. Who's not afraid to admit it and go back?" },
+    { key: 'microCommits', label: 'Micro Manager', icon: Minimize2, description: "The precision coders. Who's committing every semicolon and dot?" },
+    { key: 'netChange', label: 'Net Expansion', icon: Code, description: "The ultimate architects. Who's truly expanding the digital universe?" },
+    { key: 'avgMsgLength', label: 'Msg Length', icon: MessageSquare, description: "The philosophers. Who's writing essays in their commit messages?" },
+    { key: 'commitVelocity', label: 'Velocity', icon: TrendingUp, description: "The speed demons. Who's pushing the most commits per active day?" },
+    { key: 'impactDensity', label: 'Impact Density', icon: Target, description: "The efficiency experts. Who's making every single commit count for more?" },
+    { key: 'refactorRatio', label: 'Refactor %', icon: Recycle, description: "The purity seekers. Who's replacing as much as they're adding?" },
+    { key: 'totalNames', label: 'Names Used', icon: Fingerprint, description: "The identity shifters. Who's known by many names in the logs?" }
 ];
 
 const BattleArena = ({ authors, avatarMap }) => {
@@ -366,8 +366,17 @@ const BattleArena = ({ authors, avatarMap }) => {
     return (
         <div className="battle-container animate-fade-in">
             <div className="battle-header">
-                <h2 style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>Face-Off</h2>
-                <div className="card-subtitle">Random clash of the titans! Who rules the {metric.label}?</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                    <div className="battle-vs" style={{ position: 'static', width: '50px', height: '50px', fontSize: '1rem', border: '2px solid' }}>
+                        <metric.icon size={24} />
+                    </div>
+                    <h2 style={{ fontSize: '3rem', margin: 0, letterSpacing: '-0.02em', fontWeight: 900 }}>
+                        {metric.label} <span style={{ color: 'var(--secondary)', WebkitTextFillColor: 'transparent', WebkitTextStroke: '1px var(--secondary)' }}>Duel</span>
+                    </h2>
+                </div>
+                <div className="card-subtitle" style={{ fontSize: '1.2rem', opacity: 0.9, maxWidth: '600px', margin: '0 auto' }}>
+                    {metric.description}
+                </div>
             </div>
 
             <div className="battle-arena">
