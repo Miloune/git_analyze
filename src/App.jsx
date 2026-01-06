@@ -353,6 +353,9 @@ const BattleArena = ({ authors, avatarMap }) => {
     const [fighter2, setFighter2] = useState(null);
     const [metric, setMetric] = useState(null);
     const [winner, setWinner] = useState(null);
+    const [strikeActive, setStrikeActive] = useState(false);
+    const [strikePos, setStrikePos] = useState({ x: 0, y: 0 });
+    const [isShaking, setIsShaking] = useState(false);
     const containerRef = useRef(null);
     const nameRef1 = useRef(null);
     const nameRef2 = useRef(null);
@@ -382,22 +385,47 @@ const BattleArena = ({ authors, avatarMap }) => {
         else if (val2 > val1) setWinner(p2.name);
         else setWinner('draw');
 
-        // Confetti from winner's name
+        // Dynamic multi-explosions and lightning
         setTimeout(() => {
             const winnerRef = val1 > val2 ? nameRef1.current : (val2 > val1 ? nameRef2.current : null);
-            if (winnerRef) {
-                const rect = winnerRef.getBoundingClientRect();
-                const x = (rect.left + rect.width / 2) / window.innerWidth;
-                const y = (rect.top + rect.height / 2) / window.innerHeight;
+            const loserRef = val1 > val2 ? nameRef2.current : (val2 > val1 ? nameRef1.current : null);
+
+            if (winnerRef && loserRef) {
+                const wRect = winnerRef.getBoundingClientRect();
+                const lRect = loserRef.getBoundingClientRect();
+
+                const sx = (wRect.left + wRect.width / 2);
+                const sy = (wRect.top + wRect.height / 2);
+
+                const lx = (lRect.left + lRect.width / 2);
+                const ly = (lRect.top + lRect.height / 2);
+
+                // Strike the loser
+                setStrikePos({ x: lx, y: ly });
+                setStrikeActive(true);
+
+                // Screen shake chance (30%)
+                const shouldShake = Math.random() < 0.3;
+                if (shouldShake) setIsShaking(true);
+
+                setTimeout(() => {
+                    setStrikeActive(false);
+                    setIsShaking(false);
+                }, 700);
+
+                // Multi-burst explosion ONLY for winner's glory
+                const scalarOptions = { scalar: 2, shapes: ['circle'], ticks: 40 };
 
                 confetti({
-                    particleCount: 150,
-                    spread: 80,
-                    origin: { x, y },
-                    colors: val1 > val2 || val2 > val1 ? ['#bc8cff', '#ffffff', '#6272a4'] : undefined
+                    particleCount: 100,
+                    spread: 360,
+                    startVelocity: 45,
+                    origin: { x: sx / window.innerWidth, y: sy / window.innerHeight },
+                    ...scalarOptions,
+                    colors: ['#bc8cff', '#ffffff', '#6272a4']
                 });
             }
-        }, 300); // Wait for animations
+        }, 300);
     };
 
     useEffect(() => {
@@ -411,7 +439,17 @@ const BattleArena = ({ authors, avatarMap }) => {
     if (!fighter1 || !fighter2 || !metric) return null;
 
     return (
-        <div ref={containerRef} className="battle-container animate-fade-in">
+        <div ref={containerRef} className={`battle-container animate-fade-in ${isShaking ? 'effect-shake' : ''}`}>
+            {strikeActive && (
+                <div className="lightning-bolt-container lightning-active">
+                    <svg width="100%" height="100%" style={{ position: 'absolute' }}>
+                        <path
+                            className="lightning-path"
+                            d={`M ${strikePos.x - 100},0 L ${strikePos.x + 50},${strikePos.y * 0.3} L ${strikePos.x - 50},${strikePos.y * 0.6} L ${strikePos.x},${strikePos.y}`}
+                        />
+                    </svg>
+                </div>
+            )}
             <div className="battle-header">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', marginBottom: '1rem' }}>
                     <div className="battle-vs" style={{ position: 'static', width: '50px', height: '50px', fontSize: '1rem', border: '2px solid' }}>
