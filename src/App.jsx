@@ -349,6 +349,62 @@ const BATTLE_METRICS = [
 ];
 
 const BattleArena = ({ authors, avatarMap }) => {
+    const playBattleIntro = () => {
+        try {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const now = audioCtx.currentTime;
+
+            // Deep Heavy Impact (Bass)
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(120, now);
+            osc1.frequency.exponentialRampToValueAtTime(40, now + 1.5);
+            gain1.gain.setValueAtTime(0.6, now);
+            gain1.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start(now);
+            osc1.stop(now + 1.5);
+
+            // Metallic Clash (Noise/Hit)
+            const bufferSize = audioCtx.sampleRate * 1.5;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const noiseGain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 800;
+            noiseGain.gain.setValueAtTime(0.3, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+            noise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noise.start(now);
+            noise.stop(now + 0.8);
+
+            // Ominous Ring (High note)
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(80, now);
+            osc2.frequency.linearRampToValueAtTime(100, now + 2);
+            gain2.gain.setValueAtTime(0.1, now);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + 2);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start(now);
+            osc2.stop(now + 2);
+
+        } catch (e) {
+            console.error('Audio fail:', e);
+        }
+    };
+
     const [fighter1, setFighter1] = useState(null);
     const [fighter2, setFighter2] = useState(null);
     const [metric, setMetric] = useState(null);
@@ -376,6 +432,9 @@ const BattleArena = ({ authors, avatarMap }) => {
             p2 = pool[Math.floor(Math.random() * pool.length)];
         }
 
+        if (Math.random() < 0.4) {
+            playBattleIntro();
+        }
         setMetric(m);
         setFighter1(p1);
         setFighter2(p2);
