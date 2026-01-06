@@ -37,7 +37,11 @@ import {
     Wrench,
     RotateCcw,
     Minimize2,
-    Code
+    Code,
+    TrendingUp,
+    Target,
+    Recycle,
+    Fingerprint
 } from 'lucide-react';
 import {
     BarChart,
@@ -308,7 +312,11 @@ const BATTLE_METRICS = [
     { key: 'revertCommits', label: 'Revert King', icon: RotateCcw },
     { key: 'microCommits', label: 'Micro Manager', icon: Minimize2 },
     { key: 'netChange', label: 'Net Expansion', icon: Code },
-    { key: 'avgMsgLength', label: 'Msg Length', icon: MessageSquare }
+    { key: 'avgMsgLength', label: 'Msg Length', icon: MessageSquare },
+    { key: 'commitVelocity', label: 'Velocity', icon: TrendingUp },
+    { key: 'impactDensity', label: 'Impact Density', icon: Target },
+    { key: 'refactorRatio', label: 'Refactor %', icon: Recycle },
+    { key: 'totalNames', label: 'Names Used', icon: Fingerprint }
 ];
 
 const BattleArena = ({ authors, avatarMap }) => {
@@ -365,13 +373,11 @@ const BattleArena = ({ authors, avatarMap }) => {
             <div className="battle-arena">
                 <div className={`glass card battle-card ${winner === fighter1.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
                     <div className="battle-bg">
-                        {avatarMap[fighter1.name] ? (
-                            <img src={avatarMap[fighter1.name]} alt={fighter1.name} className="battle-pfp-full" />
-                        ) : (
-                            <div className="battle-pfp-full" style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <Users size={120} style={{ opacity: 0.2 }} />
-                            </div>
-                        )}
+                        <img
+                            src={avatarMap[fighter1.name] || '/default-avatar.png'}
+                            alt={fighter1.name}
+                            className="battle-pfp-full"
+                        />
                     </div>
                     {winner === fighter1.name && <div className="battle-winner-badge">Champion</div>}
                     <div className="battle-author-name">{fighter1.name}</div>
@@ -395,13 +401,11 @@ const BattleArena = ({ authors, avatarMap }) => {
 
                 <div className={`glass card battle-card ${winner === fighter2.name ? 'winner' : (winner !== 'draw' && winner !== null) ? 'loser' : ''}`}>
                     <div className="battle-bg">
-                        {avatarMap[fighter2.name] ? (
-                            <img src={avatarMap[fighter2.name]} alt={fighter2.name} className="battle-pfp-full" />
-                        ) : (
-                            <div className="battle-pfp-full" style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <Users size={120} style={{ opacity: 0.2 }} />
-                            </div>
-                        )}
+                        <img
+                            src={avatarMap[fighter2.name] || '/default-avatar.png'}
+                            alt={fighter2.name}
+                            className="battle-pfp-full"
+                        />
                     </div>
                     {winner === fighter2.name && <div className="battle-winner-badge">Champion</div>}
                     <div className="battle-author-name">{fighter2.name}</div>
@@ -681,6 +685,9 @@ function App() {
                 (a.fixes * 15) +
                 (a.projects.size * 10);
 
+            const refactorRatio = Math.round((a.deleted / (a.added + a.deleted || 1)) * 100);
+            const totalNames = a.aliases.size;
+
             return {
                 ...a,
                 netChange: a.added - a.deleted,
@@ -690,6 +697,10 @@ function App() {
                 projectCount: a.projects.size,
                 impactScore,
                 avgMsgLength: a.commits > 0 ? Math.round(a.totalMessageLength / a.commits) : 0,
+                commitVelocity: a.commitDates.size > 0 ? parseFloat((a.commits / a.commitDates.size).toFixed(1)) : 0,
+                impactDensity: a.commits > 0 ? parseFloat((impactScore / a.commits).toFixed(1)) : 0,
+                refactorRatio,
+                totalNames,
                 aliases: Array.from(a.aliases).filter(an => an !== a.name)
             };
         });
