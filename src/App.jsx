@@ -324,6 +324,7 @@ const BattleArena = ({ authors, avatarMap }) => {
     const [fighter2, setFighter2] = useState(null);
     const [metric, setMetric] = useState(null);
     const [winner, setWinner] = useState(null);
+    const containerRef = useRef(null);
 
     const startBattle = () => {
         if (!authors || authors.length < 2) return;
@@ -359,12 +360,16 @@ const BattleArena = ({ authors, avatarMap }) => {
 
     useEffect(() => {
         startBattle();
+        // Give a tiny delay for the mount animation/render to stabilize
+        setTimeout(() => {
+            containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
     }, [authors]);
 
     if (!fighter1 || !fighter2 || !metric) return null;
 
     return (
-        <div className="battle-container animate-fade-in">
+        <div ref={containerRef} className="battle-container animate-fade-in">
             <div className="battle-header">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', marginBottom: '1rem' }}>
                     <div className="battle-vs" style={{ position: 'static', width: '50px', height: '50px', fontSize: '1rem', border: '2px solid' }}>
