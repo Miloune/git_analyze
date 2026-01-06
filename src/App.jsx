@@ -1764,11 +1764,11 @@ function App() {
                                             <div className="podium-spot rank-3">
                                                 <div className="podium-label">3rd Place</div>
                                                 <div className="podium-avatar-wrapper">
-                                                    {p3 && avatarMap[p3.name] ? (
-                                                        <img src={avatarMap[p3.name]} alt={p3.name} className="podium-avatar" />
-                                                    ) : (
-                                                        <div className="podium-avatar pfp-placeholder" style={{ border: 'none' }}><Users size={24} /></div>
-                                                    )}
+                                                    <img
+                                                        src={avatarMap[p3.name] || '/default-avatar.png'}
+                                                        alt={p3.name}
+                                                        className="podium-avatar"
+                                                    />
                                                 </div>
                                                 <div className="podium-medal" style={{ color: '#cd7f32' }}>🥉</div>
                                                 <div className="podium-name">{p3?.name}</div>
@@ -1784,11 +1784,11 @@ function App() {
                                                 </svg>
                                                 <div className="podium-label">Ultimate MVP</div>
                                                 <div className="podium-avatar-wrapper" style={{ width: '80px', height: '80px' }}>
-                                                    {p1 && avatarMap[p1.name] ? (
-                                                        <img src={avatarMap[p1.name]} alt={p1.name} className="podium-avatar" />
-                                                    ) : (
-                                                        <div className="podium-avatar pfp-placeholder" style={{ border: 'none' }}><Users size={32} /></div>
-                                                    )}
+                                                    <img
+                                                        src={avatarMap[p1.name] || '/default-avatar.png'}
+                                                        alt={p1.name}
+                                                        className="podium-avatar"
+                                                    />
                                                 </div>
                                                 <div className="podium-medal" style={{ color: '#ffd700' }}>🥇</div>
                                                 <div className="podium-name">{p1?.name}</div>
@@ -1801,11 +1801,11 @@ function App() {
                                             <div className="podium-spot rank-2">
                                                 <div className="podium-label">2nd Place</div>
                                                 <div className="podium-avatar-wrapper">
-                                                    {p2 && avatarMap[p2.name] ? (
-                                                        <img src={avatarMap[p2.name]} alt={p2.name} className="podium-avatar" />
-                                                    ) : (
-                                                        <div className="podium-avatar pfp-placeholder" style={{ border: 'none' }}><Users size={24} /></div>
-                                                    )}
+                                                    <img
+                                                        src={avatarMap[p2.name] || '/default-avatar.png'}
+                                                        alt={p2.name}
+                                                        className="podium-avatar"
+                                                    />
                                                 </div>
                                                 <div className="podium-medal" style={{ color: '#c0c0c0' }}>🥈</div>
                                                 <div className="podium-name">{p2?.name}</div>
